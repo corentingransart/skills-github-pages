@@ -37,7 +37,7 @@ npx expo start --dev-client                     # puis ouvrir l'app installée s
 ## Supabase
 
 1. Créer un projet en région UE (Francfort ou Paris).
-2. SQL Editor : exécuter `supabase/migrations/0001_init.sql`, puis `0002_get_summary.sql`.
+2. SQL Editor : exécuter les fichiers de `supabase/migrations` dans l’ordre (0001, 0002, 0003).
    (ou `npx supabase link --project-ref <ref>` puis `npx supabase db push`)
 3. Authentication > Providers > Apple : activer, ajouter `fr.cococom.nomapp` dans *Client IDs*.
 4. Authentication > Emails > *Magic Link* : remplacer le contenu par un modèle qui affiche `{{ .Token }}` (code à 6 chiffres saisi dans l'app).
