@@ -1,54 +1,71 @@
-<header>
+# Fokaly
 
-<!--
-  <<< Author notes: Course header >>>
-  Include a 1280×640 image, course title in sentence case, and a concise description in emphasis.
-  In your repository settings: enable template repository, add your 1280×640 social image, auto delete head branches.
-  Add your open source license, GitHub uses MIT license.
--->
+App iOS (et web) de productivité : capture en vrac transformée par IA en tâches datées, classées Pro / Perso / Partagé, et un écran Résumé chiffré.
 
-# GitHub Pages
+La spec complète et les règles de travail sont dans [`CLAUDE.md`](./CLAUDE.md).
 
-_Create a site or blog from your GitHub repositories with GitHub Pages._
+**Pas développeur ?** Suis [`DEMARRER.md`](./DEMARRER.md) : lancer l'app sur n'importe quel PC Windows, pas à pas.
 
-</header>
+Phase en cours : **Phase 0 — Mise en place**.
 
-<!--
-  <<< Author notes: Step 1 >>>
-  Choose 3-5 steps for your course.
-  The first step is always the hardest, so pick something easy!
-  Link to docs.github.com for further explanations.
-  Encourage users to open new tabs for steps!
--->
+## Stack
 
-## Step 1: Enable GitHub Pages
+Expo SDK 58 · React Native 0.88 · TypeScript strict · Expo Router · Supabase (Postgres, Auth, RLS) · EAS Build.
 
-_Welcome to GitHub Pages and Jekyll :tada:!_
+## Démarrer en local (Windows, macOS ou Linux)
 
-The first step is to enable GitHub Pages on this [repository](https://docs.github.com/en/get-started/quickstart/github-glossary#repository). When you enable GitHub Pages on a repository, GitHub takes the content that's on the main branch and publishes a website based on its contents.
+```bash
+npm install
+cp .env.example .env          # puis renseigner l'URL et la clé anon Supabase
+npm run web                   # version navigateur sur http://localhost:8081
+npm run typecheck
+```
 
-### :keyboard: Activity: Enable GitHub Pages
+Sans `.env`, l'écran de connexion propose « Explorer sans compte (aperçu dev) » pour parcourir les écrans.
 
-1. Open a new browser tab, and work on the steps in your second tab while you read the instructions in this tab.
-1. Under your repository name, click **Settings**.
-1. Click **Pages** in the **Code and automation** section.
-1. Ensure "Deploy from a branch" is selected from the **Source** drop-down menu, and then select `main` from the **Branch** drop-down menu.
-1. Click the **Save** button.
-1. Wait about _one minute_ then refresh this page (the one you're following instructions from). [GitHub Actions](https://docs.github.com/en/actions) will automatically update to the next step.
-   > Turning on GitHub Pages creates a deployment of your repository. GitHub Actions may take up to a minute to respond while waiting for the deployment. Future steps will be about 20 seconds; this step is slower.
-   > **Note**: In the **Pages** of **Settings**, the **Visit site** button will appear at the top. Click the button to see your GitHub Pages site.
+## iPhone (dev build)
 
-<footer>
+Sign in with Apple ne fonctionne pas dans Expo Go : il faut un *development build*.
 
-<!--
-  <<< Author notes: Footer >>>
-  Add a link to get support, GitHub status page, code of conduct, license link.
--->
+```bash
+npm i -g eas-cli
+eas login
+eas init                                        # lie le projet à ton compte Expo
+eas env:create --environment development --name EXPO_PUBLIC_SUPABASE_URL --value https://xxx.supabase.co --visibility plaintext
+eas env:create --environment development --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value xxx --visibility plaintext
+eas device:create                               # enregistre ton iPhone (lien à ouvrir sur le téléphone)
+eas build --profile development --platform ios  # ~15 min dans le cloud, pas de Mac requis
+npx expo start --dev-client                     # puis ouvrir l'app installée sur l'iPhone
+```
 
----
+## Supabase
 
-Get help: [Post in our discussion board](https://github.com/orgs/skills/discussions/categories/github-pages) &bull; [Review the GitHub status page](https://www.githubstatus.com/)
+1. Créer un projet en région UE (Francfort ou Paris).
+2. SQL Editor : exécuter les fichiers de `supabase/migrations` dans l’ordre (0001, 0002, 0003).
+   (ou `npx supabase link --project-ref <ref>` puis `npx supabase db push`)
+3. Authentication > Providers > Apple : activer, ajouter `fr.cococom.fokaly` dans *Client IDs*.
+4. Authentication > URL Configuration : *Site URL* = `http://localhost:8081` ; *Redirect URLs* : `http://localhost:8081/**` et `fokaly://**`. La connexion email se fait par lien magique, à ouvrir sur l'appareil où il a été demandé.
+   Le service d'email intégré de Supabase n'envoie qu'aux membres de l'organisation, avec un quota bas : brancher un SMTP (ex. Resend) avant la bêta externe.
+5. Copier *Project URL* et la clé *anon / publishable* dans `.env`.
 
-&copy; 2023 GitHub &bull; [Code of Conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/code_of_conduct.md) &bull; [MIT License](https://gh.io/mit)
+## Arborescence
 
-</footer>
+```
+app/                 routes Expo Router (écrans minces)
+  (auth)/sign-in.tsx Apple (iOS) + lien magique par email (iOS et web)
+  auth/callback.tsx  retour du lien magique (échange du code PKCE)
+  (tabs)/            Cockpit, Capture, Résumé, Revue
+  settings.tsx       compte, fuseau, déconnexion
+src/
+  components/ui/     Button, Card, Badge, Pill, TextField, Screen, EmptyState, Text
+  features/          logique métier (auth, profile…)
+  lib/               client Supabase, types de la base, dates
+  theme/             couleurs clair / sombre, typo, espacements
+supabase/migrations/ schéma SQL + RLS
+```
+
+## Aperçu
+
+![iPhone, thème clair](docs/screenshots/iphone-clair.png)
+![iPhone, thème sombre](docs/screenshots/iphone-sombre.png)
+![Web, grand écran](docs/screenshots/web-desktop.png)
