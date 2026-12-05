@@ -2,7 +2,11 @@
 
 App iOS (et web) de productivité : capture en vrac transformée par IA en tâches datées, classées Pro / Perso / Partagé, et un écran Résumé chiffré.
 
-La spec complète et les règles de travail sont dans [`CLAUDE.md`](./CLAUDE.md). Phase en cours : **Phase 0 — Mise en place**.
+La spec complète et les règles de travail sont dans [`CLAUDE.md`](./CLAUDE.md).
+
+**Pas développeur ?** Suis [`DEMARRER.md`](./DEMARRER.md) : lancer l'app sur n'importe quel PC Windows, pas à pas.
+
+Phase en cours : **Phase 0 — Mise en place**.
 
 ## Stack
 
