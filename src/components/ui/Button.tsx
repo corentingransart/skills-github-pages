@@ -32,9 +32,9 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const palette = {
-    primary: { bg: colors.accent, pressed: colors.accentPressed, fg: colors.onAccent, border: 'transparent' },
+    primary: { bg: colors.accentFill, pressed: colors.accentFillPressed, fg: colors.onAccent, border: 'transparent' },
     secondary: { bg: colors.surface, pressed: colors.surfaceRaised, fg: colors.text, border: colors.borderStrong },
-    ghost: { bg: 'transparent', pressed: colors.accentSoft, fg: colors.accent, border: 'transparent' },
+    ghost: { bg: 'transparent', pressed: colors.neutralSoft, fg: colors.text, border: 'transparent' },
     danger: { bg: colors.dangerSoft, pressed: colors.dangerSoft, fg: colors.danger, border: 'transparent' },
   }[variant];
 
@@ -62,7 +62,7 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {icon}
-          <Text style={[size === 'lg' ? type.headline : type.callout, { color: palette.fg }]}>{label}</Text>
+          <Text style={[size === 'lg' ? type.bodyStrong : type.calloutStrong, { color: palette.fg }]}>{label}</Text>
         </View>
       )}
     </Pressable>

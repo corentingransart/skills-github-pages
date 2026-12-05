@@ -15,7 +15,7 @@ export function Text({ variant = 'body', tone = 'default', style, ...rest }: App
     default: colors.text,
     muted: colors.textMuted,
     subtle: colors.textSubtle,
-    accent: colors.accent,
+    accent: colors.accentText,
     danger: colors.danger,
     success: colors.success,
   }[tone];

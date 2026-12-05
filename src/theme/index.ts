@@ -2,8 +2,8 @@ import { useColorScheme } from 'react-native';
 
 import { dark, light, type Palette } from './colors';
 
-export { dark, light, type Palette } from './colors';
-export { contentMaxWidth, radius, space, type, type TypeVariant } from './tokens';
+export { brand, dark, light, type Palette } from './colors';
+export { contentMaxWidth, fonts, radius, space, type, type TypeVariant } from './tokens';
 
 export type Workspace = 'pro' | 'perso' | 'partage';
 
@@ -12,10 +12,9 @@ export function useTheme(): { colors: Palette; scheme: 'light' | 'dark' } {
   return { colors: scheme === 'dark' ? dark : light, scheme };
 }
 
-export function workspaceColors(colors: Palette, workspace: Workspace) {
-  return {
-    pro: { fg: colors.pro, bg: colors.proSoft, label: 'Pro' },
-    perso: { fg: colors.perso, bg: colors.persoSoft, label: 'Perso' },
-    partage: { fg: colors.partage, bg: colors.partageSoft, label: 'Partagé' },
-  }[workspace];
+export const workspaceLabels: Record<Workspace, string> = { pro: 'Pro', perso: 'Perso', partage: 'Partagé' };
+
+/** Couleur de la pastille d'un espace (niveaux de gris, l'ambre étant réservé au focus). */
+export function workspaceColor(colors: Palette, workspace: Workspace): string {
+  return colors[workspace];
 }

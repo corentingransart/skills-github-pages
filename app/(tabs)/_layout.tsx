@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { fonts, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -22,9 +22,9 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSubtle,
-        tabBarActiveBackgroundColor: wide ? colors.accentSoft : undefined,
+        tabBarActiveBackgroundColor: wide ? colors.neutralSoft : undefined,
         tabBarPosition: wide ? 'left' : 'bottom',
         tabBarVariant: wide ? 'material' : 'uikit',
         tabBarStyle: wide
@@ -35,7 +35,7 @@ export default function TabsLayout() {
               // Sur le web, la hauteur iOS par défaut (49) coupe les libellés.
               ...(Platform.OS === 'web' ? { height: 60 } : null),
             },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontFamily: fonts.semibold },
       }}
     >
       {TABS.map((t) => (

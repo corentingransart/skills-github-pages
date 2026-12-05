@@ -23,7 +23,7 @@ export default function ResumeScreen() {
       <Card>
         <EmptyState
           bare
-          icon={<Ionicons name="bar-chart-outline" size={22} color={colors.accent} />}
+          icon={<Ionicons name="bar-chart-outline" size={22} color={colors.textMuted} />}
           title="Pas encore assez de données"
           description="Les graphiques apparaissent à partir de 5 tâches terminées : tâches faites, deadlines tenues, répartition Pro / Perso / Partagé, heatmap."
         />

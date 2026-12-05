@@ -1,4 +1,4 @@
-import { Platform, type TextStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
 
 /** Échelle d'espacement en base 4. */
 export const space = {
@@ -20,30 +20,27 @@ export const radius = {
   pill: 999,
 } as const;
 
-/** Police système : SF Pro sur iOS, pile système équivalente sur le web. */
-const fontFamily = Platform.select({
-  web: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif',
-  default: undefined,
-});
-
-const base: TextStyle = fontFamily ? { fontFamily } : {};
+/**
+ * Typo Inter (chargée par expo-font dans app/_layout.tsx), échelle des tokens Fokaly. Une famille par graisse :
+ * iOS ne synthétise pas les graisses d'une police personnalisée à partir de fontWeight.
+ */
+export const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+} as const;
 
 export const type = {
-  display: { ...base, fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.8 },
-  title: { ...base, fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 },
-  headline: { ...base, fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2 },
-  body: { ...base, fontSize: 16, lineHeight: 22, fontWeight: '400' },
-  callout: { ...base, fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  caption: { ...base, fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  label: { ...base, fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.2 },
-  overline: {
-    ...base,
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
+  display: { fontFamily: fonts.semibold, fontSize: 34, lineHeight: 40, letterSpacing: -1.2 },
+  title: { fontFamily: fonts.semibold, fontSize: 28, lineHeight: 34, letterSpacing: -1 },
+  headline: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5 },
+  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
+  bodyStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 24, letterSpacing: -0.2 },
+  callout: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
+  calloutStrong: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22 },
+  caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  label: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.5, textTransform: 'uppercase' },
+  number: { fontFamily: fonts.semibold, fontSize: 48, lineHeight: 52, letterSpacing: -1.9, fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;

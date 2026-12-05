@@ -1,4 +1,4 @@
-# [NOM_APP]
+# Fokaly
 
 App iOS (et web) de productivité : capture en vrac transformée par IA en tâches datées, classées Pro / Perso / Partagé, et un écran Résumé chiffré.
 
@@ -39,7 +39,7 @@ npx expo start --dev-client                     # puis ouvrir l'app installée s
 1. Créer un projet en région UE (Francfort ou Paris).
 2. SQL Editor : exécuter les fichiers de `supabase/migrations` dans l’ordre (0001, 0002, 0003).
    (ou `npx supabase link --project-ref <ref>` puis `npx supabase db push`)
-3. Authentication > Providers > Apple : activer, ajouter `fr.cococom.nomapp` dans *Client IDs*.
+3. Authentication > Providers > Apple : activer, ajouter `fr.cococom.fokaly` dans *Client IDs*.
 4. Authentication > Emails > *Magic Link* : remplacer le contenu par un modèle qui affiche `{{ .Token }}` (code à 6 chiffres saisi dans l'app).
 5. Copier *Project URL* et la clé *anon / publishable* dans `.env`.
 

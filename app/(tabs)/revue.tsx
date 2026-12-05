@@ -11,7 +11,7 @@ export default function RevueScreen() {
       <Card>
         <EmptyState
           bare
-          icon={<Ionicons name="hourglass-outline" size={22} color={colors.accent} />}
+          icon={<Ionicons name="hourglass-outline" size={22} color={colors.textMuted} />}
           title="Rien qui traîne"
           description="Les tâches repoussées 3 fois ou plus apparaîtront ici : replanifier, archiver ou supprimer."
         />

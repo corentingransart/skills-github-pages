@@ -30,7 +30,7 @@ export default function CockpitScreen() {
       <Card title="Objectifs" subtitle="Progression et rythme de chaque objectif actif">
         <EmptyState
           bare
-          icon={<Ionicons name="flag-outline" size={22} color={colors.accent} />}
+          icon={<Ionicons name="flag-outline" size={22} color={colors.textMuted} />}
           title="Aucun objectif pour l’instant"
           description="Un objectif chiffré (ex. 20 prospects d’ici fin janvier) te dira si tu es en avance ou en retard."
         />
@@ -39,7 +39,7 @@ export default function CockpitScreen() {
       <Card title="Priorités du jour" subtitle="3 à 5 tâches, les retards d’abord">
         <EmptyState
           bare
-          icon={<Ionicons name="checkmark-done-outline" size={22} color={colors.accent} />}
+          icon={<Ionicons name="checkmark-done-outline" size={22} color={colors.textMuted} />}
           title="Rien de prévu"
           description="Note ce que tu as en tête, l’IA en fera des tâches datées."
           action={

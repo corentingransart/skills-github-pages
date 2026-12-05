@@ -13,7 +13,7 @@ export type TextFieldProps = TextInputProps & {
 export function TextField({ label, error, style, onFocus, onBlur, ...rest }: TextFieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.accent : colors.border;
+  const borderColor = error ? colors.danger : focused ? colors.text : colors.border;
 
   return (
     <View style={styles.wrap}>

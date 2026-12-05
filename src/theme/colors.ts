@@ -1,7 +1,8 @@
 /**
- * Palette : neutres froids (zinc) + un accent indigo.
- * Les trois espaces (Pro / Perso / Partagé) ont chacun une couleur stable,
- * réutilisée partout (badges, graphiques du Résumé).
+ * Fokaly, territoire « Point focal » (source : /mnt/project-files/logo/final/tokens/theme.ts).
+ * Neutres graphite et un seul accent : l'ambre = le focus.
+ * Règle : l'ambre n'apparaît qu'une fois par écran (la priorité ou l'action principale).
+ * Les espaces Pro / Perso / Partagé sont en niveaux de gris pour ne pas concurrencer l'ambre.
  */
 export type Palette = {
   background: string;
@@ -12,74 +13,80 @@ export type Palette = {
   text: string;
   textMuted: string;
   textSubtle: string;
+  /** Ambre graphique : points, anneaux, icônes. */
   accent: string;
-  accentPressed: string;
+  /** Ambre pour du texte (contraste AA). */
+  accentText: string;
+  /** Fond du bouton principal (toujours l'ambre de marque, texte graphite dessus). */
+  accentFill: string;
+  accentFillPressed: string;
   accentSoft: string;
   onAccent: string;
   success: string;
   successSoft: string;
-  warning: string;
-  warningSoft: string;
   danger: string;
   dangerSoft: string;
+  /** Pastille neutre (badges, icônes d'état vide). */
+  neutralSoft: string;
   pro: string;
-  proSoft: string;
   perso: string;
-  persoSoft: string;
   partage: string;
-  partageSoft: string;
+};
+
+export const brand = {
+  amber: '#FFB224',
+  amberDark: '#B06F00',
+  graphite: '#0E0F11',
+  dot: '#80858F',
+  wordmark: 'fokaly',
+} as const;
+
+export const dark: Palette = {
+  background: '#0E0F11',
+  surface: '#1A1C20',
+  surfaceRaised: '#22252A',
+  border: '#2A2D33',
+  borderStrong: '#363A41',
+  text: '#F2F2F0',
+  textMuted: '#9A9FA8',
+  textSubtle: '#80858F',
+  accent: '#FFB224',
+  accentText: '#FFB224',
+  accentFill: '#FFB224',
+  accentFillPressed: '#E89F14',
+  accentSoft: '#2A2210',
+  onAccent: '#0E0F11',
+  success: '#4ADE80',
+  successSoft: '#11261A',
+  danger: '#FF6B5E',
+  dangerSoft: '#2C1715',
+  neutralSoft: '#22252A',
+  pro: '#E6E6E3',
+  perso: '#9A9FA8',
+  partage: '#5C616B',
 };
 
 export const light: Palette = {
-  background: '#F7F7F8',
+  background: '#F7F7F5',
   surface: '#FFFFFF',
   surfaceRaised: '#FFFFFF',
-  border: '#E6E6EA',
-  borderStrong: '#D1D1D8',
-  text: '#0E0E12',
-  textMuted: '#5B5B66',
-  textSubtle: '#8E8E99',
-  accent: '#4F46E5',
-  accentPressed: '#4338CA',
-  accentSoft: '#EEF0FF',
-  onAccent: '#FFFFFF',
-  success: '#16A34A',
-  successSoft: '#E8F7EE',
-  warning: '#D97706',
-  warningSoft: '#FDF3E3',
-  danger: '#DC2626',
-  dangerSoft: '#FDECEC',
-  pro: '#2563EB',
-  proSoft: '#E8EFFE',
-  perso: '#0D9488',
-  persoSoft: '#E3F5F3',
-  partage: '#C2410C',
-  partageSoft: '#FCEDE5',
-};
-
-export const dark: Palette = {
-  background: '#0B0B0F',
-  surface: '#141419',
-  surfaceRaised: '#1B1B22',
-  border: '#26262F',
-  borderStrong: '#34343F',
-  text: '#F4F4F6',
-  textMuted: '#A1A1AD',
-  textSubtle: '#6E6E7A',
-  accent: '#818CF8',
-  accentPressed: '#6366F1',
-  accentSoft: '#1E1E3A',
-  onAccent: '#0B0B0F',
-  success: '#4ADE80',
-  successSoft: '#12261A',
-  warning: '#FBBF24',
-  warningSoft: '#2A210D',
-  danger: '#F87171',
-  dangerSoft: '#2C1414',
-  pro: '#60A5FA',
-  proSoft: '#13203A',
-  perso: '#2DD4BF',
-  persoSoft: '#0F2826',
-  partage: '#FB923C',
-  partageSoft: '#2D1A0E',
+  border: '#E4E4E1',
+  borderStrong: '#D2D2CE',
+  text: '#0E0F11',
+  textMuted: '#5C616B',
+  textSubtle: '#5C616B',
+  accent: '#B06F00',
+  accentText: '#9A5F00',
+  accentFill: '#FFB224',
+  accentFillPressed: '#F0A315',
+  accentSoft: '#FFF4DC',
+  onAccent: '#0E0F11',
+  success: '#15803D',
+  successSoft: '#E7F6EC',
+  danger: '#C2321F',
+  dangerSoft: '#FCEBE8',
+  neutralSoft: '#F0F0ED',
+  pro: '#0E0F11',
+  perso: '#5C616B',
+  partage: '#A3A7AE',
 };

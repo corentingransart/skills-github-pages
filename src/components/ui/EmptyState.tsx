@@ -18,7 +18,7 @@ export function EmptyState({ icon, title, description, action, bare = false }: E
   const { colors } = useTheme();
   return (
     <View style={[styles.wrap, bare ? styles.bare : { borderColor: colors.border }]}>
-      {icon && <View style={[styles.icon, { backgroundColor: colors.accentSoft }]}>{icon}</View>}
+      {icon && <View style={[styles.icon, { backgroundColor: colors.neutralSoft }]}>{icon}</View>}
       <Text variant="headline" style={styles.center}>
         {title}
       </Text>

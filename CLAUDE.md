@@ -1,7 +1,7 @@
-# Fichier de construction — App iOS « [NOM_APP] »
+# Fichier de construction — App iOS « Fokaly »
 
 > À déposer dans le projet Claude (connaissances) et à la racine du dépôt sous le nom `CLAUDE.md` pour Claude Code.
-> Remplacer `[NOM_APP]` / `[nomapp]` partout une fois le nom choisi.
+> Nom retenu le 2026-12-05 : **Fokaly** (`fokaly`, bundle id `fr.cococom.fokaly`).
 
 ---
 
@@ -49,8 +49,8 @@ Contrainte Apple : depuis avril 2026, les apps doivent être compilées avec Xco
 ## 4. Initialisation du projet
 
 ```bash
-npx create-expo-app@latest [nomapp]
-cd [nomapp]
+npx create-expo-app@latest fokaly
+cd fokaly
 
 npx expo install expo-router expo-apple-authentication expo-secure-store \
   @supabase/supabase-js @react-native-async-storage/async-storage react-native-url-polyfill \
@@ -69,11 +69,11 @@ eas build:configure
 ```json
 {
   "expo": {
-    "name": "[NOM_APP]",
-    "slug": "[nomapp]",
-    "scheme": "[nomapp]",
+    "name": "Fokaly",
+    "slug": "fokaly",
+    "scheme": "fokaly",
     "ios": {
-      "bundleIdentifier": "fr.cococom.[nomapp]",
+      "bundleIdentifier": "fr.cococom.fokaly",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
@@ -582,7 +582,7 @@ export async function signInWithApple() {
 }
 ```
 
-Config Supabase : Authentication > Providers > Apple → ajouter le bundle id `fr.cococom.[nomapp]` dans les Client IDs.
+Config Supabase : Authentication > Providers > Apple → ajouter le bundle id `fr.cococom.fokaly` dans les Client IDs.
 
 ### Appel de la capture
 

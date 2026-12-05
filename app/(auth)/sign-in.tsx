@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
+import { FokalyMark } from '@/components/brand/FokalyMark';
 import { Button, Card, Screen, Text, TextField } from '@/components/ui';
 import {
   authErrorMessage,
@@ -15,7 +15,7 @@ import {
   verifyEmailCode,
 } from '@/features/auth';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { radius, space, useTheme } from '@/theme';
+import { brand, radius, space, useTheme } from '@/theme';
 
 type Step = 'email' | 'code';
 
@@ -61,11 +61,12 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen edges={['top', 'bottom']}>
         <View style={styles.hero}>
-          <View style={[styles.logo, { backgroundColor: colors.accent }]}>
-            <Ionicons name="pulse" size={28} color={colors.onAccent} />
-          </View>
-          <Text variant="display" style={styles.center}>
-            [NOM_APP]
+          <FokalyMark size={72} />
+          <Text variant="display" style={styles.center} accessibilityLabel="Fokaly">
+            {brand.wordmark}
+            <Text variant="display" style={{ color: colors.accent }}>
+              .
+            </Text>
           </Text>
           <Text tone="muted" style={[styles.center, styles.promise]}>
             Tu notes en vrac, l’app te montre où tu en es, en chiffres.
@@ -73,8 +74,8 @@ export default function SignInScreen() {
         </View>
 
         {!isSupabaseConfigured && (
-          <Card style={{ backgroundColor: colors.warningSoft, borderColor: 'transparent' }}>
-            <Text variant="callout" style={{ color: colors.warning }}>
+          <Card style={{ backgroundColor: colors.neutralSoft, borderColor: 'transparent' }}>
+            <Text variant="bodyStrong">
               Supabase n’est pas configuré
             </Text>
             <Text variant="caption" tone="muted">
@@ -179,7 +180,6 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   hero: { alignItems: 'center', gap: space.md, paddingTop: space.xxxl, paddingBottom: space.xl },
-  logo: { width: 64, height: 64, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   promise: { maxWidth: 320 },
   center: { textAlign: 'center' },
   form: { gap: space.md, width: '100%', maxWidth: 420, alignSelf: 'center' },

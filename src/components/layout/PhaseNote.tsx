@@ -7,7 +7,7 @@ import { space } from '@/theme';
 export function PhaseNote({ phase, text }: { phase: 1 | 2 | 3 | 4; text: string }) {
   return (
     <View style={styles.row}>
-      <Badge label={`Phase ${phase}`} tone="accent" />
+      <Badge label={`Phase ${phase}`} />
       <Text variant="caption" tone="subtle" style={styles.text}>
         {text}
       </Text>
