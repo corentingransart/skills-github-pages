@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "[NOM_APP]",
+    "slug": "nomapp",
+    "scheme": "nomapp",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF",
+      "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#0B0B0F" }
+    },
+    "ios": {
+      "bundleIdentifier": "fr.cococom.nomapp",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "fr.cococom.nomapp",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-router", "expo-apple-authentication", "expo-system-ui"],
+    "experiments": { "typedRoutes": true }
+  }
+}
