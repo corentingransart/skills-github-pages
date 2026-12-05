@@ -1,3 +1,5 @@
+import * as Linking from 'expo-linking';
+
 import { supabase } from '@/lib/supabase';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -6,24 +8,26 @@ export function isValidEmail(email: string): boolean {
   return EMAIL_RE.test(email.trim());
 }
 
+/** Adresse de retour du lien magique : fokaly://auth/callback sur iPhone, <site>/auth/callback sur le web. */
+export function magicLinkRedirectUrl(): string {
+  return Linking.createURL('/auth/callback');
+}
+
 /**
- * Envoie un code à 6 chiffres par email (crée le compte s'il n'existe pas).
- * Le modèle d'email « Magic Link » de Supabase doit contenir {{ .Token }}.
+ * Envoie un lien de connexion par email (crée le compte s'il n'existe pas).
+ * Le lien doit être ouvert sur le même appareil (flux PKCE : le vérificateur est stocké localement).
  */
-export async function sendEmailCode(email: string): Promise<void> {
+export async function sendMagicLink(email: string): Promise<void> {
   const { error } = await supabase.auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: true, emailRedirectTo: magicLinkRedirectUrl() },
   });
   if (error) throw error;
 }
 
-export async function verifyEmailCode(email: string, token: string): Promise<void> {
-  const { error } = await supabase.auth.verifyOtp({
-    email: email.trim().toLowerCase(),
-    token: token.trim(),
-    type: 'email',
-  });
+/** Échange le code reçu dans l'URL de retour contre une session. */
+export async function completeMagicLink(code: string): Promise<void> {
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) throw error;
 }
 
@@ -36,7 +40,9 @@ export async function signOut(): Promise<void> {
 export function authErrorMessage(e: unknown): string {
   const message = e instanceof Error ? e.message : String(e);
   if (/rate limit|security purposes/i.test(message)) return 'Trop de tentatives. Réessaie dans une minute.';
-  if (/expired|invalid/i.test(message)) return 'Code invalide ou expiré.';
+  if (/code verifier|both auth code and code verifier/i.test(message))
+    return 'Ouvre le lien sur l’appareil où tu l’as demandé.';
+  if (/expired|invalid/i.test(message)) return 'Lien invalide ou expiré. Demande-en un nouveau.';
   if (/network|fetch/i.test(message)) return 'Connexion impossible. Vérifie ton réseau.';
   return message;
 }

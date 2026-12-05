@@ -1,4 +1,5 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
@@ -9,15 +10,16 @@ import {
   canUsePreview,
   isAppleSignInAvailable,
   isValidEmail,
-  sendEmailCode,
+  sendMagicLink,
   signInWithApple,
   useAuth,
-  verifyEmailCode,
 } from '@/features/auth';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { brand, radius, space, useTheme } from '@/theme';
 
-type Step = 'email' | 'code';
+type Step = 'email' | 'sent';
+
+const RESEND_DELAY_S = 60;
 
 export default function SignInScreen() {
   const { colors, scheme } = useTheme();
@@ -26,9 +28,15 @@ export default function SignInScreen() {
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   useEffect(() => {
     isAppleSignInAvailable().then(setAppleAvailable).catch(() => setAppleAvailable(false));
@@ -48,14 +56,13 @@ export default function SignInScreen() {
 
   const onApple = () => run(signInWithApple);
 
-  const onSendCode = () =>
+  const onSendLink = () =>
     run(async () => {
       if (!isValidEmail(email)) throw new Error('Adresse email invalide.');
-      await sendEmailCode(email);
-      setStep('code');
+      await sendMagicLink(email);
+      setStep('sent');
+      setCooldown(RESEND_DELAY_S);
     });
-
-  const onVerify = () => run(() => verifyEmailCode(email, code));
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -120,45 +127,49 @@ export default function SignInScreen() {
                 keyboardType="email-address"
                 textContentType="emailAddress"
                 returnKeyType="send"
-                onSubmitEditing={onSendCode}
+                onSubmitEditing={onSendLink}
               />
               <Button
-                label="Recevoir un code"
+                label="Recevoir un lien de connexion"
                 variant={appleAvailable ? 'secondary' : 'primary'}
                 loading={busy}
                 disabled={!isSupabaseConfigured || email.length === 0}
-                onPress={onSendCode}
+                onPress={onSendLink}
               />
             </>
           ) : (
-            <>
-              <Text tone="muted">
-                Code envoyé à <Text variant="callout">{email.trim()}</Text>. Il expire dans une heure.
+            <View style={styles.sent}>
+              <View style={[styles.mailIcon, { backgroundColor: colors.neutralSoft }]}>
+                <Ionicons name="mail-outline" size={24} color={colors.text} />
+              </View>
+              <Text variant="headline" style={styles.center}>
+                Vérifie ta boîte mail
               </Text>
-              <TextField
-                label="Code à 6 chiffres"
-                placeholder="123456"
-                value={code}
-                onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                maxLength={6}
-                autoFocus
-                onSubmitEditing={onVerify}
+              <Text tone="muted" style={styles.center}>
+                Un lien de connexion est parti à <Text variant="bodyStrong">{email.trim()}</Text>. Ouvre-le sur cet
+                appareil{Platform.OS === 'web' ? ', dans ce navigateur' : ''} : tu seras connecté automatiquement.
+              </Text>
+              <Text variant="caption" tone="subtle" style={styles.center}>
+                Rien reçu ? Regarde dans les spams.
+              </Text>
+              <Button
+                label={cooldown > 0 ? `Renvoyer le lien (${cooldown} s)` : 'Renvoyer le lien'}
+                variant="secondary"
+                size="md"
+                loading={busy}
+                disabled={cooldown > 0}
+                onPress={onSendLink}
               />
-              <Button label="Se connecter" loading={busy} disabled={code.length !== 6} onPress={onVerify} />
               <Button
                 label="Changer d’adresse"
                 variant="ghost"
                 size="md"
                 onPress={() => {
                   setStep('email');
-                  setCode('');
                   setError(null);
                 }}
               />
-            </>
+            </View>
           )}
 
           {error && (
@@ -184,6 +195,8 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   form: { gap: space.md, width: '100%', maxWidth: 420, alignSelf: 'center' },
   apple: { height: 52, width: '100%' },
+  sent: { alignItems: 'center', gap: space.md },
+  mailIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: space.xs },
   divider: { flex: 1, height: StyleSheet.hairlineWidth },
 });

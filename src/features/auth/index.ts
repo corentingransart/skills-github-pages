@@ -1,3 +1,3 @@
 export { AuthProvider, canUsePreview, useAuth } from './AuthProvider';
 export { isAppleSignInAvailable, signInWithApple } from './apple';
-export { authErrorMessage, isValidEmail, sendEmailCode, signOut, verifyEmailCode } from './email';
+export { authErrorMessage, completeMagicLink, isValidEmail, magicLinkRedirectUrl, sendMagicLink, signOut } from './email';

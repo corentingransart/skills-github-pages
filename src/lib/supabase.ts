@@ -20,7 +20,9 @@ export const supabase = createClient<Database>(
       storage: AsyncStorage,
       autoRefreshToken: true,
       persistSession: true,
+      // Le retour du lien magique est traité explicitement par app/auth/callback.tsx.
       detectSessionInUrl: false,
+      flowType: 'pkce',
     },
   },
 );

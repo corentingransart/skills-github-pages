@@ -40,14 +40,16 @@ npx expo start --dev-client                     # puis ouvrir l'app installée s
 2. SQL Editor : exécuter les fichiers de `supabase/migrations` dans l’ordre (0001, 0002, 0003).
    (ou `npx supabase link --project-ref <ref>` puis `npx supabase db push`)
 3. Authentication > Providers > Apple : activer, ajouter `fr.cococom.fokaly` dans *Client IDs*.
-4. Authentication > Emails > *Magic Link* : remplacer le contenu par un modèle qui affiche `{{ .Token }}` (code à 6 chiffres saisi dans l'app).
+4. Authentication > URL Configuration : *Site URL* = `http://localhost:8081` ; *Redirect URLs* : `http://localhost:8081/**` et `fokaly://**`. La connexion email se fait par lien magique, à ouvrir sur l'appareil où il a été demandé.
+   Le service d'email intégré de Supabase n'envoie qu'aux membres de l'organisation, avec un quota bas : brancher un SMTP (ex. Resend) avant la bêta externe.
 5. Copier *Project URL* et la clé *anon / publishable* dans `.env`.
 
 ## Arborescence
 
 ```
 app/                 routes Expo Router (écrans minces)
-  (auth)/sign-in.tsx Apple (iOS) + code email (iOS et web)
+  (auth)/sign-in.tsx Apple (iOS) + lien magique par email (iOS et web)
+  auth/callback.tsx  retour du lien magique (échange du code PKCE)
   (tabs)/            Cockpit, Capture, Résumé, Revue
   settings.tsx       compte, fuseau, déconnexion
 src/
