@@ -9,6 +9,7 @@ import { useData } from '@/features/data/DataProvider';
 import { notificationsSupported, useNotificationPrefs } from '@/features/notifications/notifications';
 import { useProfile } from '@/features/profile/useProfile';
 import { todayPriorities } from '@/features/tasks/sort';
+import { appVersionLine } from '@/lib/appVersion';
 import { deviceTimeZone } from '@/lib/dates';
 import { space, useTheme } from '@/theme';
 
@@ -84,6 +85,9 @@ export default function SettingsScreen() {
       </Card>
 
       <Button label="Se déconnecter" variant="danger" loading={busy} onPress={onSignOut} />
+      <Text variant="caption" tone="subtle" style={styles.version}>
+        {appVersionLine(deviceTz)}
+      </Text>
       {signOutError && (
         <Text variant="caption" tone="danger">
           {signOutError}
@@ -168,6 +172,7 @@ function Row({ label, value, right }: { label: string; value?: string; right?: R
 }
 
 const styles = StyleSheet.create({
+  version: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   value: { flexShrink: 1, textAlign: 'right' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
