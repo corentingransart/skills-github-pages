@@ -80,6 +80,8 @@ function ThemedNavigation() {
           <Stack.Screen name="objective/[id]" options={{ ...modal, title: 'Objectif' }} />
           <Stack.Screen name="stats/[metric]" options={{ ...modal, title: 'Détail' }} />
           <Stack.Screen name="recap" options={{ ...modal, title: 'Récap de la semaine' }} />
+          <Stack.Screen name="notes" options={{ ...modal, title: 'Notes' }} />
+          <Stack.Screen name="note/[id]" options={{ ...modal, title: 'Note' }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" />

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { Fragment, useRef, useState, type ComponentRef } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, PressableScale, Screen, Section, Separator, Text } from '@/components/ui';
@@ -15,7 +15,8 @@ import { radius, space, type, useTheme } from '@/theme';
 
 export default function CaptureScreen() {
   const { colors } = useTheme();
-  const { timeZone, objectives } = useData();
+  const { timeZone, objectives, captures, repo } = useData();
+  const { reuse } = useLocalSearchParams<{ reuse?: string }>();
   const { text, setText, mode, busy, error, step, canAddAsIs, analyse, addAccepted, addAsIs, setProposals, backToEdit } = useCaptureFlow();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [micHint, setMicHint] = useState(false);
@@ -27,6 +28,14 @@ export default function CaptureScreen() {
     input.current?.focus();
     setMicHint(true);
   }
+
+  // « Reprendre dans l'éditeur » depuis la lecture d'une note : on recharge son texte, une seule fois.
+  useEffect(() => {
+    if (!reuse) return;
+    const found = captures.find((c) => c.id === reuse);
+    void (found ? Promise.resolve(found) : repo.getCapture(reuse)).then((c) => c && setText(c.content_text));
+    router.setParams({ reuse: undefined });
+  }, [reuse, captures, repo, setText]);
 
   // Pas de clavier à l'ouverture (retour iPhone du 2026-12-06) : il cachait le micro et le bouton.
   // Il s'ouvre quand on touche la zone de texte.
@@ -166,7 +175,7 @@ export default function CaptureScreen() {
         )}
       </View>
 
-      <NotesSection onReuse={setText} />
+      <NotesSection />
     </Screen>
   );
 }

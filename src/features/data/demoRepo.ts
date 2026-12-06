@@ -259,6 +259,10 @@ export const demoRepo: Repo = {
     return [...db.captures].filter((c) => noteMatches(c.content_text, query)).sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
 
+  async getCapture(id) {
+    return db.captures.find((c) => c.id === id) ?? null;
+  },
+
   async parseCapture(text) {
     await delay(1600);
     const now = new Date().toISOString();

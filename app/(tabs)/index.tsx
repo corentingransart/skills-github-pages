@@ -291,6 +291,8 @@ export default function TodayScreen() {
 
             <View style={[styles.links, { borderColor: colors.border, backgroundColor: colors.surface }]}>
               <LinkRow icon="list-outline" label="Toutes les tâches" count={visible.length > 0 ? String(visible.length) : undefined} onPress={() => router.navigate('/taches')} />
+              <Separator inset={space.lg} />
+              <LinkRow icon="document-text-outline" label="Tes notes" onPress={() => router.push('/notes')} />
               {stuck > 0 && (
                 <>
                   <Separator inset={space.lg} />
@@ -336,7 +338,7 @@ function EmptyToday({ hasTasks, filter }: { hasTasks: boolean; filter: Workspace
   );
 }
 
-function LinkRow({ icon, label, count, danger = false, onPress }: { icon: 'list-outline' | 'file-tray-outline'; label: string; count?: string; danger?: boolean; onPress: () => void }) {
+function LinkRow({ icon, label, count, danger = false, onPress }: { icon: 'list-outline' | 'file-tray-outline' | 'document-text-outline'; label: string; count?: string; danger?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <PressableScale accessibilityRole="button" onPress={onPress} scale={0.98} style={styles.linkRow}>

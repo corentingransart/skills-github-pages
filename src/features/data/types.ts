@@ -82,6 +82,7 @@ export interface Repo {
   listCaptures(limit: number): Promise<Capture[]>;
   /** Notes dont le texte contient la recherche (toutes, pas seulement les récentes). */
   searchCaptures(query: string): Promise<Capture[]>;
+  getCapture(id: string): Promise<Capture | null>;
   parseCapture(text: string): Promise<ParseResult>;
   getSummary(from: Date, to: Date, workspace: Workspace | null): Promise<Summary>;
   learning(): Promise<Learning>;

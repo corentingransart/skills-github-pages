@@ -67,6 +67,12 @@ export const supabaseRepo: Repo = {
     );
   },
 
+  async getCapture(id) {
+    const { data, error } = await supabase.from('raw_captures').select('*').eq('id', id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
   async parseCapture(text) {
     const { data, error } = await supabase.functions.invoke<ParseResult>('parse-capture', { body: { text } });
     if (!error && data) return data;
