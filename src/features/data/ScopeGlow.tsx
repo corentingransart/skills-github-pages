@@ -7,7 +7,7 @@ import { scopeColor, useTheme } from '@/theme';
 import { useData } from './DataProvider';
 
 /**
- * Halo de la couleur de l'espace choisi en haut de l'écran (ambre pour « Tout ») :
+ * Halo de la couleur de l'espace choisi en haut de l'écran (gris neutre pour « Tout ») :
  * passer de Pro à Perso change l'ambiance de toute l'app, pas seulement une liste.
  */
 export function ScopeGlow({ height = 240 }: { height?: number }) {

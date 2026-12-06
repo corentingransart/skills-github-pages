@@ -15,7 +15,7 @@ import { bestSlot, deadlineTone, learnedFacts, weeklyAverage } from '@/features/
 import { SUMMARY_MIN_DONE, useLearning, useSummary } from '@/features/summary/useSummary';
 import type { Task } from '@/features/data/types';
 import { dueBucket, formatLongDay, formatWeekLabel, type Period } from '@/lib/dates';
-import { radius, scopeColor, space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
+import { radius, scopeColor, scopeInk, space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
 
 const PERIODS: readonly { value: Period; label: string }[] = [
   { value: 'week', label: 'Semaine' },
@@ -166,7 +166,7 @@ function HeroCard({
       <View style={styles.heroBody}>
         <Ring
           progress={done / target}
-          color={scope === 'all' ? undefined : tint}
+          color={tint}
           segments={segments}
           trackColor={withAlpha(tint, 0.16)}
           size={132}
@@ -178,8 +178,8 @@ function HeroCard({
             {label}
           </Text>
           <View style={styles.heroNumber}>
-            <AnimatedNumber value={done} style={[type.number, { color: tint }]} />
-            <Text style={[styles.heroOf, { color: tint }]}>/{prev}</Text>
+            <AnimatedNumber value={done} style={[type.number, { color: scopeInk(colors, scope) }]} />
+            <Text style={[styles.heroOf, { color: scopeInk(colors, scope) }]}>/{prev}</Text>
           </View>
           <Text variant="caption" tone="subtle">
             <Text variant="caption" style={{ color: diff > 0 ? colors.success : diff < 0 ? colors.danger : colors.textMuted, fontFamily: 'Inter_600SemiBold' }}>
@@ -215,10 +215,10 @@ function RecapCard() {
       accessibilityRole="button"
       accessibilityLabel="Récap de la semaine"
       onPress={() => router.push('/recap')}
-      style={[styles.recap, { backgroundColor: colors.accentSoft, borderColor: withAlpha(colors.accent, 0.35) }]}
+      style={[styles.recap, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}
     >
-      <View style={[styles.recapIcon, { backgroundColor: colors.accent }]}>
-        <Ionicons name="sparkles" size={16} color={colors.onAccent} />
+      <View style={[styles.recapIcon, { backgroundColor: colors.text }]}>
+        <Ionicons name="sparkles" size={16} color={colors.background} />
       </View>
       <View style={styles.flex}>
         <Text variant="calloutStrong">Récap de la semaine</Text>
@@ -393,8 +393,8 @@ function EmptySummary({
         {label} · {scope === 'all' ? 'Tous les espaces' : workspaceLabels[scope]}
       </Text>
       <View style={styles.heroNumber}>
-        <AnimatedNumber value={periodDone} style={[type.number, { color: tint }]} />
-        <Text style={[styles.heroOf, { color: tint }]}>{` terminée${periodDone > 1 ? 's' : ''}`}</Text>
+        <AnimatedNumber value={periodDone} style={[type.number, { color: scopeInk(colors, scope) }]} />
+        <Text style={[styles.heroOf, { color: scopeInk(colors, scope) }]}>{` terminée${periodDone > 1 ? 's' : ''}`}</Text>
       </View>
       <Text variant="caption" tone="subtle">
         vs {prevDone} {versus} · {open} tâche{open > 1 ? 's' : ''} ouverte{open > 1 ? 's' : ''} {where}
@@ -439,8 +439,7 @@ function OpenCard({ tasks, timeZone, scope }: { tasks: Task[]; timeZone: string;
   }
   const items: { key: keyof typeof counts; label: string; color: string }[] = [
     { key: 'overdue', label: 'en retard', color: colors.danger },
-    // Pas d'ambre ici en vue « Tout » : il est déjà sur la carte héro et le récap.
-    { key: 'soon', label: 'cette semaine', color: scope === 'all' ? colors.text : scopeColor(colors, scope) },
+    { key: 'soon', label: 'cette semaine', color: scopeInk(colors, scope) },
     { key: 'later', label: 'plus tard', color: colors.textMuted },
     { key: 'none', label: 'sans date', color: colors.textSubtle },
   ];

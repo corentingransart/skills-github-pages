@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui';
 import { webTransition } from '@/components/ui/hover';
 import { tapFeedback } from '@/lib/feedback';
-import { radius, scopeColor, scopeSoft, space, useTheme } from '@/theme';
+import { radius, scopeColor, scopeInk, scopeSoft, space, useTheme } from '@/theme';
 
 import { useData, type WorkspaceFilter } from './DataProvider';
 
@@ -43,14 +43,14 @@ export function WorkspaceSwitch() {
               webTransition,
               {
                 backgroundColor: selected ? scopeSoft(colors, o.value) : 'transparent',
-                borderColor: selected ? tint : colors.border,
+                borderColor: selected ? scopeInk(colors, o.value) : colors.border,
                 opacity: pressed ? 0.7 : 1,
                 transform: [{ scale: pressed ? 0.96 : 1 }],
               },
             ]}
           >
             <View style={[styles.dot, { backgroundColor: tint }]} />
-            <Text variant={selected ? 'calloutStrong' : 'callout'} style={{ color: selected ? tint : colors.textMuted }} numberOfLines={1}>
+            <Text variant={selected ? 'calloutStrong' : 'callout'} style={{ color: selected ? scopeInk(colors, o.value) : colors.textMuted }} numberOfLines={1}>
               {o.label}
             </Text>
           </Pressable>

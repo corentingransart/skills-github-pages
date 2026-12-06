@@ -397,7 +397,7 @@ function WeekPanel() {
         </Text>
       </View>
       {/* L'ambre de l'écran est déjà sur la première priorité. */}
-      <WeeklyBars weeks={weeks} height={88} highlightLast={false} sparseAxis />
+      <WeeklyBars weeks={weeks} height={88} highlightLast={false} sparseAxis color={scopeColor(colors, filter)} />
     </Panel>
   );
 }

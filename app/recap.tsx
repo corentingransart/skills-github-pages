@@ -9,7 +9,7 @@ import { todayIso } from '@/features/objectives/ObjectiveRow';
 import { computePace } from '@/features/objectives/pace';
 import { recapLines } from '@/features/summary/insights';
 import { useSummary } from '@/features/summary/useSummary';
-import { radius, scopeColor, space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
+import { radius, scopeColor, scopeInk, space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
 
 const SPACES: Workspace[] = ['pro', 'perso', 'partage'];
 
@@ -54,7 +54,7 @@ export default function RecapScreen() {
               size={112}
               stroke={16}
             >
-              <AnimatedNumber value={summary.done_count} style={[type.title, { color: tint }]} />
+              <AnimatedNumber value={summary.done_count} style={[type.title, { color: scopeInk(colors, filter) }]} />
             </Ring>
             <View style={styles.flex}>
               <Text variant="headline">tâches terminées</Text>

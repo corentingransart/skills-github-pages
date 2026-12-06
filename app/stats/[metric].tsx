@@ -9,7 +9,7 @@ import { ObjectiveRow } from '@/features/objectives/ObjectiveRow';
 import { bestSlot, deadlineTone } from '@/features/summary/insights';
 import { useSummary } from '@/features/summary/useSummary';
 import type { Period } from '@/lib/dates';
-import { scopeColor, space, useTheme, workspaceLabels } from '@/theme';
+import { scopeColor, scopeInk, space, useTheme, workspaceLabels } from '@/theme';
 
 type Metric = 'rythme' | 'echeances' | 'objectifs' | 'moment' | 'repartition';
 
@@ -69,7 +69,7 @@ export default function StatDetail() {
       body = (
         <View style={styles.gap}>
           {best && (
-            <Text variant="headline" style={{ color: tint }}>
+            <Text variant="headline" style={{ color: scopeInk(colors, filter) }}>
               Le {best.day}, {best.range}
             </Text>
           )}

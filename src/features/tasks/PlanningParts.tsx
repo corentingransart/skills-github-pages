@@ -67,7 +67,7 @@ export function WeekStrip({
                 style={[
                   styles.dayNum,
                   active && { backgroundColor: colors.text },
-                  !active && d.isToday && { borderWidth: 1.5, borderColor: colors.accent },
+                  !active && d.isToday && { borderWidth: 1.5, borderColor: colors.textMuted },
                 ]}
               >
                 <Text variant="calloutStrong" style={{ color: active ? colors.background : colors.text }}>

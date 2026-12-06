@@ -10,7 +10,7 @@ import { useData } from '@/features/data/DataProvider';
 import { useNotificationsRuntime } from '@/features/notifications/notifications';
 import { todayPriorities } from '@/features/tasks/sort';
 import { tapFeedback } from '@/lib/feedback';
-import { fonts, radius, scopeColor, scopeSoft, useTheme } from '@/theme';
+import { fonts, radius, scopeInk, scopeSoft, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -36,7 +36,7 @@ export default function TabsLayout() {
   // Grand écran (web desktop) : barre latérale maison (logo, espaces) au lieu de la barre du bas.
   const wide = useWindowDimensions().width >= 1024;
   // L'onglet actif prend la couleur de l'espace choisi : le changement d'espace se voit partout.
-  const tint = scopeColor(colors, filter);
+  const tint = scopeInk(colors, filter);
   const barBottom = Math.max(insets.bottom, 12);
 
   return (

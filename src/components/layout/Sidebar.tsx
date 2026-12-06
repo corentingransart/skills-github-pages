@@ -8,7 +8,7 @@ import { Text } from '@/components/ui';
 import { isFocused, isHovered, webTransition } from '@/components/ui/hover';
 import { useAuth } from '@/features/auth';
 import { useData, type WorkspaceFilter } from '@/features/data/DataProvider';
-import { radius, scopeColor, scopeSoft, space, type, useTheme } from '@/theme';
+import { radius, scopeColor, scopeInk, scopeSoft, space, type, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -74,7 +74,7 @@ export function Sidebar() {
             label={s.label}
             icon={<View style={[styles.dot, { backgroundColor: scopeColor(colors, s.value) }]} />}
             active={filter === s.value}
-            tint={scopeColor(colors, s.value)}
+            tint={scopeInk(colors, s.value)}
             tintSoft={scopeSoft(colors, s.value)}
             role="button"
             count={counts[s.value]}
