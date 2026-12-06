@@ -31,6 +31,14 @@ export type Palette = {
   pro: string;
   perso: string;
   partage: string;
+  /** Jauges d'objectif : seul dégradé de l'app (ambre sombre → ambre). */
+  gaugeFrom: string;
+  gaugeTo: string;
+  /** Anneau de focus clavier (web). */
+  focusRing: string;
+  /** Bouton désactivé : fond et texte dédiés plutôt qu'une opacité globale. */
+  disabledFill: string;
+  disabledText: string;
 };
 
 export const brand = {
@@ -43,10 +51,11 @@ export const brand = {
 
 export const dark: Palette = {
   background: '#0E0F11',
-  surface: '#1A1C20',
-  surfaceRaised: '#22252A',
-  border: '#2A2D33',
-  borderStrong: '#363A41',
+  // Surfaces proches du fond (à la Linear) : on sépare par des bordures fines, pas par des tuiles contrastées.
+  surface: '#131417',
+  surfaceRaised: '#1A1C20',
+  border: '#23262B',
+  borderStrong: '#33363D',
   text: '#F2F2F0',
   textMuted: '#9A9FA8',
   textSubtle: '#80858F',
@@ -60,10 +69,16 @@ export const dark: Palette = {
   successSoft: '#11261A',
   danger: '#FF6B5E',
   dangerSoft: '#2C1715',
-  neutralSoft: '#22252A',
+  neutralSoft: '#1E2024',
   pro: '#E6E6E3',
   perso: '#9A9FA8',
-  partage: '#5C616B',
+  // 3,9:1 sur la surface (seuil des éléments graphiques : 3:1).
+  partage: '#6E737D',
+  gaugeFrom: '#6B4100',
+  gaugeTo: '#FFB224',
+  focusRing: '#9A9FA8',
+  disabledFill: '#1A1C20',
+  disabledText: '#80858F',
 };
 
 export const light: Palette = {
@@ -88,5 +103,10 @@ export const light: Palette = {
   neutralSoft: '#F0F0ED',
   pro: '#0E0F11',
   perso: '#5C616B',
-  partage: '#A3A7AE',
+  partage: '#8A8F97',
+  gaugeFrom: '#F3D08A',
+  gaugeTo: '#B06F00',
+  focusRing: '#5C616B',
+  disabledFill: '#F0F0ED',
+  disabledText: '#5C616B',
 };

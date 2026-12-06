@@ -151,7 +151,7 @@ L'onglet **Capture** transforme une note en tâches grâce à Claude Haiku (Anth
 5. Dans **Add new secret** : *Name* = `ANTHROPIC_API_KEY`, *Value* = la clé copiée. Clique **Save**.
    ✅ Attendu : `ANTHROPIC_API_KEY` apparaît dans la liste des secrets.
 6. Dans l'app, onglet **Capture**, écris « appeler le comptable jeudi matin et acheter du pain ce soir », puis **Transformer en tâches**.
-   ✅ Attendu : en quelques secondes, 2 tâches datées à valider. Si tu vois « L'IA n'est pas encore branchée », la clé n'est pas enregistrée : refais l'étape 5.
+   ✅ Attendu : en quelques secondes, 2 tâches datées à valider. Si tu vois « L’IA n’est pas disponible pour l’instant », la clé n'est pas enregistrée : refais l'étape 5.
 
 Coût indicatif : moins d'un dixième de centime par note.
 

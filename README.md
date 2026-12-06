@@ -78,4 +78,4 @@ supabase/functions/  parse-capture (IA), capture-eval (jeu de test)
 |---|---|---|---|
 | ![](docs/screenshots/mobile-dark-aujourdhui.png) | ![](docs/screenshots/mobile-dark-capture.png) | ![](docs/screenshots/mobile-dark-apercu.png) | ![](docs/screenshots/mobile-dark-resume.png) |
 
-![Grand écran](docs/screenshots/desktop-dark-aujourdhui.png)
+![Grand écran](docs/screenshots/web-aujourdhui.png)

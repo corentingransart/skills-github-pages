@@ -2,11 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Checkbox, Chip, IconButton, Text } from '@/components/ui';
+import { webTransition } from '@/components/ui/hover';
 import { dueBucket, formatDue, quickDateOptions } from '@/lib/dates';
-import { space, useTheme, workspaceColor, workspaceLabels } from '@/theme';
+import { space, type, useTheme, workspaceColor, workspaceLabels } from '@/theme';
 
 import { useData } from '../data/DataProvider';
 import type { Task } from '../data/types';
@@ -17,6 +18,8 @@ export type TaskRowProps = {
   focus?: boolean;
   /** Affiche l'espace (utile quand le filtre est sur « Tout »). */
   showWorkspace?: boolean;
+  /** Grand écran : une ligne, détails alignés à droite (façon Linear). */
+  dense?: boolean;
 };
 
 function tap() {
@@ -24,11 +27,15 @@ function tap() {
 }
 
 /** Ligne de tâche : cocher, ouvrir le détail, repousser en deux touches. */
-export function TaskRow({ task, focus = false, showWorkspace = true }: TaskRowProps) {
+export function TaskRow({ task, focus = false, showWorkspace = true, dense = false }: TaskRowProps) {
   const { colors } = useTheme();
   const { timeZone, objectives, completeTask, updateTask, showToast } = useData();
   const [postponing, setPostponing] = useState(false);
+  // Ligne dense sur un écran moyen : on garde la place pour le titre.
+  const roomy = useWindowDimensions().width >= 1280;
   const [checked, setChecked] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const metaStyle = dense ? type.rowMeta : undefined;
 
   const overdue = dueBucket(task.due_date, timeZone) === 'overdue';
   const objective = task.objective_id ? objectives.find((o) => o.id === task.objective_id) : undefined;
@@ -55,47 +62,58 @@ export function TaskRow({ task, focus = false, showWorkspace = true }: TaskRowPr
 
   return (
     <View>
-      <View style={styles.row}>
-        <Checkbox checked={checked} focus={focus} label={`Terminer : ${task.title}`} onPress={onCheck} />
+      <Pressable
+        // Conteneur sans rôle : sert seulement au survol (pas un bouton dans un bouton).
+        focusable={false}
+        tabIndex={-1}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        style={[styles.row, dense && styles.denseRow, webTransition, dense && hovered && { backgroundColor: colors.surfaceRaised }]}
+      >
+        <Checkbox checked={checked} focus={focus} size={dense ? 18 : 22} label={`Terminer : ${task.title}`} onPress={onCheck} />
         <Pressable
           accessibilityRole="button"
           accessibilityHint="Ouvre le détail de la tâche"
           onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
-          style={({ pressed }) => [styles.body, { opacity: pressed ? 0.6 : 1 }]}
+          style={({ pressed }) => [styles.body, dense && styles.denseBody, { opacity: pressed ? 0.6 : 1 }]}
         >
-          <Text variant="body" numberOfLines={2} style={checked && { color: colors.textSubtle, textDecorationLine: 'line-through' }}>
+          <Text
+            variant={dense ? 'callout' : 'body'}
+            numberOfLines={dense ? 1 : 2}
+            style={[dense && type.row, dense && styles.denseTitle, checked && { color: colors.textSubtle, textDecorationLine: 'line-through' }]}
+          >
             {task.title}
           </Text>
           {hasMeta && (
-            <View style={styles.meta}>
+            <View style={[styles.meta, dense && styles.denseMeta]}>
               {showWorkspace && (
-                <View style={styles.ws}>
+                <View style={[styles.ws, styles.noShrink]}>
                   <View style={[styles.dot, { backgroundColor: workspaceColor(colors, task.workspace) }]} />
-                  <Text variant="caption" tone="subtle">
+                  <Text variant="caption" tone="subtle" style={metaStyle}>
                     {workspaceLabels[task.workspace]}
                   </Text>
                 </View>
               )}
               {task.due_date && (
-                <Text variant="caption" style={{ color: overdue ? colors.danger : colors.textSubtle }}>
+                <Text variant="caption" numberOfLines={1} style={[metaStyle, styles.noShrink, { color: overdue ? colors.danger : colors.textSubtle }]}>
                   {formatDue(task.due_date, timeZone)}
                 </Text>
               )}
-              {task.priority === 'high' && (
-                <Text variant="caption" tone="subtle">
+              {task.priority === 'high' && (!dense || roomy) && (
+                <Text variant="caption" tone="subtle" numberOfLines={1} style={[metaStyle, styles.noShrink]}>
                   Prioritaire
                 </Text>
               )}
-              {objective && (
-                <View style={styles.ws}>
+              {objective && (!dense || roomy) && (
+                <View style={[styles.ws, dense && styles.denseObjective]}>
                   <Ionicons name="flag-outline" size={11} color={colors.textSubtle} />
-                  <Text variant="caption" tone="subtle" numberOfLines={1} style={styles.objective}>
+                  <Text variant="caption" tone="subtle" numberOfLines={1} style={[metaStyle, styles.objective]}>
                     {objective.title}
                   </Text>
                 </View>
               )}
               {task.postpone_count >= 2 && (
-                <Text variant="caption" tone="subtle">
+                <Text variant="caption" tone="subtle" numberOfLines={1} style={[metaStyle, styles.noShrink]}>
                   Repoussée {task.postpone_count}×
                 </Text>
               )}
@@ -107,8 +125,10 @@ export function TaskRow({ task, focus = false, showWorkspace = true }: TaskRowPr
           size={18}
           label={postponing ? 'Fermer' : `Repousser : ${task.title}`}
           onPress={() => setPostponing((v) => !v)}
+          // Sur ordinateur, l'action n'apparaît qu'au survol de la ligne : la liste reste calme.
+          hidden={dense && !hovered && !postponing}
         />
-      </View>
+      </Pressable>
       {postponing && (
         <View style={styles.postpone}>
           <Text variant="caption" tone="subtle">
@@ -125,6 +145,12 @@ export function TaskRow({ task, focus = false, showWorkspace = true }: TaskRowPr
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.md, minHeight: 56 },
+  denseRow: { minHeight: 40, paddingVertical: 6, gap: space.md },
+  denseBody: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  denseTitle: { flex: 1 },
+  denseMeta: { flexWrap: 'nowrap', flexShrink: 1, maxWidth: '55%' },
+  denseObjective: { maxWidth: 170, flexShrink: 1 },
+  noShrink: { flexShrink: 0 },
   body: { flex: 1, gap: 2 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
   ws: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 220 },

@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Sidebar } from '@/components/layout/Sidebar';
 import { Toast } from '@/components/ui';
 import { useData } from '@/features/data/DataProvider';
 import { fonts, useTheme } from '@/theme';
@@ -21,29 +22,26 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   const { toast } = useData();
   const insets = useSafeAreaInsets();
-  // Grand écran (web desktop) : barre latérale au lieu de la barre du bas.
+  // Grand écran (web desktop) : barre latérale maison (logo, espaces) au lieu de la barre du bas.
   const wide = useWindowDimensions().width >= 1024;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, wide && styles.row]}>
+      {wide && <Sidebar />}
       <Tabs
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: colors.text,
           tabBarInactiveTintColor: colors.textSubtle,
-          tabBarActiveBackgroundColor: wide ? colors.neutralSoft : undefined,
-          tabBarPosition: wide ? 'left' : 'bottom',
-          tabBarVariant: wide ? 'material' : 'uikit',
           tabBarStyle: wide
-            ? { backgroundColor: colors.background, borderRightColor: colors.border, minWidth: 220, paddingTop: 24, paddingHorizontal: 8 }
+            ? { display: 'none' }
             : {
                 backgroundColor: colors.surface,
                 borderTopColor: colors.border,
                 // Sur le web, la hauteur iOS par défaut (49) coupe les libellés.
                 ...(Platform.OS === 'web' ? { height: 60 } : null),
               },
-          tabBarItemStyle: wide ? { borderRadius: 10, marginVertical: 2 } : undefined,
-          tabBarLabelStyle: wide ? { fontSize: 15, fontFamily: fonts.medium } : { fontSize: 11, fontFamily: fonts.medium },
+          tabBarLabelStyle: { fontSize: 11, fontFamily: fonts.medium },
         }}
       >
         {TABS.map((t) => (
@@ -53,7 +51,7 @@ export default function TabsLayout() {
             options={{
               title: t.title,
               tabBarIcon: ({ color, focused }) => (
-                <Ionicons name={focused ? t.iconActive : t.icon} color={String(color)} size={wide ? 20 : 24} />
+                <Ionicons name={focused ? t.iconActive : t.icon} color={String(color)} size={24} />
               ),
             }}
           />
@@ -74,4 +72,5 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  row: { flexDirection: 'row' },
 });

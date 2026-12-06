@@ -3,10 +3,11 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } f
 
 import { radius, space, type, useTheme } from '@/theme';
 
+import { isFocused, isHovered, webTransition } from './hover';
 import { Text } from './Text';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type Size = 'md' | 'lg';
+type Size = 'sm' | 'md' | 'lg';
 
 export type ButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
@@ -32,7 +33,8 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const palette = {
-    primary: { bg: colors.accentFill, pressed: colors.accentFillPressed, fg: colors.onAccent, border: 'transparent' },
+    // Bouton principal neutre (texte inversé), à la Linear : l'ambre reste réservé au point focal de l'écran.
+    primary: { bg: colors.text, pressed: colors.textMuted, fg: colors.background, border: 'transparent' },
     secondary: { bg: colors.surface, pressed: colors.surfaceRaised, fg: colors.text, border: colors.borderStrong },
     ghost: { bg: 'transparent', pressed: colors.neutralSoft, fg: colors.text, border: 'transparent' },
     danger: { bg: colors.dangerSoft, pressed: colors.dangerSoft, fg: colors.danger, border: 'transparent' },
@@ -45,12 +47,12 @@ export function Button({
       disabled={isDisabled}
       style={(state) => [
         styles.base,
-        size === 'lg' ? styles.lg : styles.md,
+        styles[size],
         fullWidth && styles.full,
+        webTransition,
         {
-          backgroundColor: state.pressed ? palette.pressed : palette.bg,
-          borderColor: palette.border,
-          opacity: isDisabled ? 0.5 : 1,
+          backgroundColor: disabled ? colors.disabledFill : state.pressed || isHovered(state) ? palette.pressed : palette.bg,
+          borderColor: isFocused(state) ? colors.focusRing : disabled ? colors.border : palette.border,
           transform: [{ scale: state.pressed ? 0.98 : 1 }],
         },
         typeof style === 'function' ? style(state) : style,
@@ -62,7 +64,9 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {icon}
-          <Text style={[size === 'lg' ? type.bodyStrong : type.calloutStrong, { color: palette.fg }]}>{label}</Text>
+          <Text style={[size === 'lg' ? type.bodyStrong : size === 'md' ? type.calloutStrong : styles.smLabel, { color: disabled ? colors.disabledText : palette.fg }]}>
+            {label}
+          </Text>
         </View>
       )}
     </Pressable>
@@ -72,12 +76,14 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   lg: { minHeight: 52, paddingHorizontal: space.xl },
   md: { minHeight: 40, paddingHorizontal: space.lg },
+  sm: { minHeight: 32, paddingHorizontal: space.md, borderRadius: radius.sm },
+  smLabel: { ...type.caption, fontWeight: '600' },
   full: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

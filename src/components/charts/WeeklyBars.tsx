@@ -4,10 +4,17 @@ import { Text } from '@/components/ui';
 import { formatWeekLabel } from '@/lib/dates';
 import { radius, space, useTheme } from '@/theme';
 
-export type WeeklyBarsProps = { weeks: { week: string; count: number }[]; height?: number };
+export type WeeklyBarsProps = {
+  weeks: { week: string; count: number }[];
+  height?: number;
+  /** Semaine en cours en ambre. À couper quand l'écran a déjà son point focal ailleurs. */
+  highlightLast?: boolean;
+  /** Libellés compacts : seulement la première et la dernière semaine (blocs étroits). */
+  sparseAxis?: boolean;
+};
 
 /** Tâches terminées par semaine (8 semaines). La semaine en cours est en ambre : c'est le point focal de l'écran. */
-export function WeeklyBars({ weeks, height = 120 }: WeeklyBarsProps) {
+export function WeeklyBars({ weeks, height = 120, highlightLast = true, sparseAxis = false }: WeeklyBarsProps) {
   const { colors } = useTheme();
   const max = Math.max(1, ...weeks.map((w) => w.count));
   const last = weeks.length - 1;
@@ -29,20 +36,31 @@ export function WeeklyBars({ weeks, height = 120 }: WeeklyBarsProps) {
               <View
                 style={[
                   styles.bar,
-                  { height: h, backgroundColor: i === last ? colors.accent : w.count === 0 ? colors.border : colors.borderStrong },
+                  { height: h, backgroundColor: i === last ? (highlightLast ? colors.accent : colors.textMuted) : w.count === 0 ? colors.border : colors.borderStrong },
                 ]}
               />
             </View>
           );
         })}
       </View>
-      <View style={styles.axis}>
-        {weeks.map((w, i) => (
-          <Text key={w.week} variant="micro" tone="subtle" style={styles.tick} numberOfLines={1}>
-            {formatWeekLabel(w.week)}
+      {sparseAxis ? (
+        <View style={[styles.axis, styles.sparse]}>
+          <Text variant="micro" tone="subtle">
+            {weeks[0] ? formatWeekLabel(weeks[0].week) : ''}
           </Text>
-        ))}
-      </View>
+          <Text variant="micro" tone="subtle">
+            {weeks[last] ? formatWeekLabel(weeks[last].week) : ''}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.axis}>
+          {weeks.map((w) => (
+            <Text key={w.week} variant="micro" tone="subtle" style={styles.tick} numberOfLines={1}>
+              {formatWeekLabel(w.week)}
+            </Text>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -53,4 +71,5 @@ const styles = StyleSheet.create({
   bar: { width: '100%', maxWidth: 36, borderRadius: radius.sm / 2 },
   axis: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
   tick: { flex: 1, textAlign: 'center' },
+  sparse: { justifyContent: 'space-between' },
 });

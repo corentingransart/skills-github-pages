@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Fragment, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { DeadlineDonut, Heatmap, SplitBar, WeeklyBars } from '@/components/charts';
 import { Screen, Section, Segmented, Separator, Text } from '@/components/ui';
@@ -19,6 +19,7 @@ const PERIODS: readonly { value: Period; label: string }[] = [
 
 export default function ResumeScreen() {
   const { colors } = useTheme();
+  const wide = useWindowDimensions().width >= 1024;
   const { filter, objectives, timeZone } = useData();
   const [period, setPeriod] = useState<Period>('week');
   const workspace = filter === 'all' ? null : filter;
@@ -30,7 +31,8 @@ export default function ResumeScreen() {
     <Screen title="Résumé" subtitle={`Où tu en es, en chiffres${scope}.`}>
       <View style={styles.controls}>
         <Segmented options={PERIODS} value={period} onChange={setPeriod} accessibilityLabel="Période" />
-        <WorkspaceSwitch />
+        {/* Sur ordinateur, le filtre d'espace est dans la barre latérale. */}
+        {!wide && <WorkspaceSwitch />}
       </View>
 
       {error && (

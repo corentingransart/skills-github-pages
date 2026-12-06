@@ -1,19 +1,32 @@
 import { router } from 'expo-router';
 import { Fragment, useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { WeeklyBars } from '@/components/charts';
 import { SettingsButton } from '@/components/layout/SettingsButton';
-import { Screen, Section, Separator, Text } from '@/components/ui';
+import { Panel, Section, Separator, Text } from '@/components/ui';
+import { QuickCapture } from '@/features/capture/QuickCapture';
 import { filterByWorkspace, useData } from '@/features/data/DataProvider';
+import type { Objective, Task } from '@/features/data/types';
 import { WorkspaceSwitch } from '@/features/data/WorkspaceSwitch';
-import { ObjectiveRow } from '@/features/objectives/ObjectiveRow';
+import { NewObjectiveCard, ObjectiveCard } from '@/features/objectives/ObjectiveCard';
+import { ObjectiveRow, todayIso } from '@/features/objectives/ObjectiveRow';
+import { computePace } from '@/features/objectives/pace';
+import { useSummary } from '@/features/summary/useSummary';
 import { groupByDue, todayPriorities } from '@/features/tasks/sort';
 import { TaskRow } from '@/features/tasks/TaskRow';
-import { dueBucketLabels, formatLongDay } from '@/lib/dates';
-import { space, useTheme } from '@/theme';
+import { dueBucket, dueBucketLabels, formatLongDay } from '@/lib/dates';
+import { contentMaxWidth, space, type, useTheme, workspaceLabels } from '@/theme';
+
+/** Au-delà, l'écran passe en grille (barre latérale + bento). */
+const WIDE = 1024;
+const OBJECTIVES_IN_GRID = 3;
 
 export default function TodayScreen() {
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE;
   const { tasks, objectives, timeZone, filter, ready, error } = useData();
   const day = formatLongDay(new Date(), timeZone);
 
@@ -23,46 +36,140 @@ export default function TodayScreen() {
     const ids = new Set(priorities.map((t) => t.id));
     return groupByDue(visible.filter((t) => !ids.has(t.id)), timeZone);
   }, [visible, priorities, timeZone]);
-  const visibleObjectives = filterByWorkspace(objectives, filter);
+  const visibleObjectives = useMemo(() => byUrgency(filterByWorkspace(objectives, filter), timeZone), [objectives, filter, timeZone]);
+  const overdue = visible.filter((t) => dueBucket(t.due_date, timeZone) === 'overdue').length;
   const showWorkspace = filter === 'all';
 
-  return (
-    <Screen eyebrow={day.charAt(0).toUpperCase() + day.slice(1)} title="Aujourd’hui" headerRight={<SettingsButton />}>
-      <WorkspaceSwitch />
-
-      {!ready ? (
-        <ActivityIndicator color={colors.textSubtle} style={styles.loader} />
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.headerText}>
+        <Text variant="calloutStrong" tone="subtle" style={wide ? type.rowMeta : undefined}>
+          {day.charAt(0).toUpperCase() + day.slice(1)}
+          {filter !== 'all' ? ` · ${workspaceLabels[filter]}` : ''}
+        </Text>
+        <Text style={[wide ? type.pageTitle : type.display, { color: colors.text }]} accessibilityRole="header">
+          Aujourd’hui
+        </Text>
+      </View>
+      {wide ? (
+        <View style={styles.headerStats}>
+          {overdue > 0 && <Stat label={`${overdue} en retard`} tone="danger" />}
+          <Stat label={`${priorities.length} priorité${priorities.length > 1 ? 's' : ''} aujourd’hui`} />
+          <Stat label={`${visible.length} ouverte${visible.length > 1 ? 's' : ''}`} />
+        </View>
       ) : (
-        <>
-          {error && (
-            <Text variant="callout" tone="danger">
-              {error}
-            </Text>
-          )}
+        <SettingsButton />
+      )}
+    </View>
+  );
 
-          <Section title="Priorités" actionLabel="+ Capturer" onAction={() => router.push('/capture')}>
+  if (!ready) {
+    return (
+      <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.textSubtle} style={styles.loader} />
+      </SafeAreaView>
+    );
+  }
+
+  const errorLine = error ? (
+    <Text variant="callout" tone="danger">
+      {error}
+    </Text>
+  ) : null;
+
+  if (wide) {
+    return (
+      <View role="main" style={[styles.root, { backgroundColor: colors.background }]}>
+        <ScrollView contentContainerStyle={styles.wideScroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.wideColumn}>
+            {header}
+            {errorLine}
+            <QuickCapture />
+
+            <View style={styles.block}>
+              <View style={styles.blockHead}>
+                <Text variant="label" tone="subtle">
+                  Objectifs
+                </Text>
+                <Pressable accessibilityRole="button" onPress={() => router.push('/objective/new')} hitSlop={8}>
+                  <Text variant="caption" tone="muted" style={styles.link}>
+                    + Objectif
+                  </Text>
+                </Pressable>
+              </View>
+              <View style={styles.cards}>
+                {visibleObjectives.slice(0, OBJECTIVES_IN_GRID).map((o) => (
+                  <ObjectiveCard key={o.id} objective={o} timeZone={timeZone} />
+                ))}
+                {visibleObjectives.length < OBJECTIVES_IN_GRID && <NewObjectiveCard />}
+              </View>
+              {visibleObjectives.length > OBJECTIVES_IN_GRID && (
+                <Text variant="caption" tone="subtle">
+                  + {visibleObjectives.length - OBJECTIVES_IN_GRID} autre{visibleObjectives.length - OBJECTIVES_IN_GRID > 1 ? 's' : ''} objectif
+                  {visibleObjectives.length - OBJECTIVES_IN_GRID > 1 ? 's' : ''} (les plus en retard sont affichés)
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.bento}>
+              <View style={styles.main}>
+                <Panel title="Priorités du jour" meta={String(priorities.length)} flush>
+                  {priorities.length === 0 ? (
+                    <EmptyLine
+                      title={tasks.length === 0 ? 'Rien de prévu aujourd’hui' : `Aucune priorité côté ${filter === 'all' ? '' : workspaceLabels[filter]}`}
+                      text={
+                        tasks.length === 0
+                          ? 'Écris ce que tu as en tête dans la capture : l’IA en fait des tâches datées.'
+                          : 'Choisis « Tout » dans la barre latérale pour voir les autres espaces.'
+                      }
+                    />
+                  ) : (
+                    <TaskList tasks={priorities} focusFirst showWorkspace={showWorkspace} />
+                  )}
+                </Panel>
+                {rest.map((g) => (
+                  <Panel key={g.bucket} title={dueBucketLabels[g.bucket]} meta={String(g.tasks.length)} flush>
+                    <TaskList tasks={g.tasks} showWorkspace={showWorkspace} />
+                  </Panel>
+                ))}
+              </View>
+              <View style={styles.aside}>
+                <WeekPanel />
+                <LingeringPanel tasks={visible} />
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // Téléphone : une colonne.
+  return (
+    <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={styles.narrowScroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.narrowColumn}>
+          {header}
+          <WorkspaceSwitch />
+          {errorLine}
+          <QuickCapture />
+
+          <Section title="Priorités">
             {priorities.length === 0 ? (
-              <EmptyRow
-                text={tasks.length === 0 ? 'Rien de prévu. Note ce que tu as en tête, l’IA en fera des tâches.' : 'Rien dans cet espace.'}
-                cta={tasks.length === 0 ? 'Faire une capture' : undefined}
-                onPress={() => router.push('/capture')}
+              <EmptyLine
+                title={tasks.length === 0 ? 'Rien de prévu aujourd’hui' : 'Aucune priorité dans cet espace'}
+                text={tasks.length === 0 ? 'Écris ce que tu as en tête juste au-dessus : l’IA en fait des tâches datées.' : 'Choisis « Tout » pour voir les autres espaces.'}
               />
             ) : (
-              priorities.map((t, i) => (
-                <Fragment key={t.id}>
-                  {i > 0 && <Separator />}
-                  <TaskRow task={t} focus={i === 0} showWorkspace={showWorkspace} />
-                </Fragment>
-              ))
+              <TaskList tasks={priorities} focusFirst showWorkspace={showWorkspace} dense={false} />
             )}
           </Section>
 
           <Section title="Objectifs" actionLabel="+ Objectif" onAction={() => router.push('/objective/new')}>
             {visibleObjectives.length === 0 ? (
-              <EmptyRow
-                text="Un objectif chiffré (ex. 20 rendez-vous prospects d’ici fin janvier) te dit si tu es en avance ou en retard."
-                cta="Créer un objectif"
-                onPress={() => router.push('/objective/new')}
+              <EmptyLine
+                title="Aucun objectif"
+                text="Un chiffre et une échéance (ex. 20 rendez-vous prospects d’ici fin janvier) : tu sais chaque jour si tu tiens le rythme."
               />
             ) : (
               visibleObjectives.map((o, i) => (
@@ -76,40 +183,142 @@ export default function TodayScreen() {
 
           {rest.map((g) => (
             <Section key={g.bucket} title={`${dueBucketLabels[g.bucket]} · ${g.tasks.length}`}>
-              {g.tasks.map((t, i) => (
-                <Fragment key={t.id}>
-                  {i > 0 && <Separator />}
-                  <TaskRow task={t} showWorkspace={showWorkspace} />
-                </Fragment>
-              ))}
+              <TaskList tasks={g.tasks} showWorkspace={showWorkspace} dense={false} />
             </Section>
           ))}
-        </>
-      )}
-    </Screen>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-function EmptyRow({ text, cta, onPress }: { text: string; cta?: string; onPress: () => void }) {
+/** Objectifs en retard d'abord : ce sont eux qui méritent une place dans la grille. */
+function byUrgency(objectives: Objective[], timeZone: string): Objective[] {
+  const today = todayIso(timeZone);
+  const rank = { behind: 0, on_track: 1, ahead: 2, no_deadline: 3, done: 4 } as const;
+  return [...objectives].sort((a, b) => rank[computePace(a, today).status] - rank[computePace(b, today).status]);
+}
+
+function TaskList({ tasks, focusFirst = false, showWorkspace, dense = true }: { tasks: Task[]; focusFirst?: boolean; showWorkspace: boolean; dense?: boolean }) {
+  return (
+    <>
+      {tasks.map((t, i) => (
+        <Fragment key={t.id}>
+          {i > 0 && <Separator />}
+          <TaskRow task={t} focus={focusFirst && i === 0} showWorkspace={showWorkspace} dense={dense} />
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Semaine en cours : terminées, écart à la semaine dernière, 8 dernières semaines. */
+function WeekPanel() {
+  const { filter } = useData();
+  const { summary, weeks } = useSummary('week', filter === 'all' ? null : filter);
+  const { colors } = useTheme();
+  const done = summary?.done_count ?? 0;
+  const delta = done - (summary?.done_prev_count ?? 0);
+  return (
+    <Panel title="Cette semaine" actionLabel="Résumé →" onAction={() => router.navigate('/resume')}>
+      <View style={styles.kpi}>
+        <Text style={[type.stat, { color: colors.text }]}>{done}</Text>
+        <Text variant="caption" tone="muted">
+          terminée{done > 1 ? 's' : ''}
+          {summary ? (
+            <Text variant="caption" style={{ color: delta > 0 ? colors.success : delta < 0 ? colors.danger : colors.textMuted }}>
+              {'  '}
+              {delta > 0 ? '+' : ''}
+              {delta} vs sem. dernière
+            </Text>
+          ) : null}
+        </Text>
+      </View>
+      {/* L'ambre de l'écran est déjà sur la première priorité. */}
+      <WeeklyBars weeks={weeks} height={88} highlightLast={false} sparseAxis />
+    </Panel>
+  );
+}
+
+/** Tâches qui traînent (repoussées 2 fois ou plus) : l'entrée vers la revue. */
+function LingeringPanel({ tasks }: { tasks: Task[] }) {
+  const lingering = tasks.filter((t) => t.postpone_count >= 2).sort((a, b) => b.postpone_count - a.postpone_count);
+  return (
+    <Panel title="Ce qui traîne" meta={lingering.length ? String(lingering.length) : undefined} actionLabel="Revue →" onAction={() => router.navigate('/revue')}>
+      {lingering.length === 0 ? (
+        <Text variant="caption" tone="subtle">
+          Rien ne traîne : aucune tâche repoussée deux fois ou plus.
+        </Text>
+      ) : (
+        <View style={styles.lingering}>
+          {lingering.slice(0, 5).map((t) => (
+            <Pressable
+              key={t.id}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/task/[id]', params: { id: t.id } })}
+              style={({ pressed }) => [styles.lingerRow, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text variant="callout" numberOfLines={1} style={styles.flex}>
+                {t.title}
+              </Text>
+              <Text variant="micro" tone="subtle">
+                {t.postpone_count}×
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </Panel>
+  );
+}
+
+function Stat({ label, tone }: { label: string; tone?: 'danger' }) {
+  const { colors } = useTheme();
+  const color = tone === 'danger' ? colors.danger : colors.textMuted;
+  return (
+    <View style={[styles.stat, { borderColor: tone === 'danger' ? colors.dangerSoft : colors.border, backgroundColor: tone === 'danger' ? colors.dangerSoft : 'transparent' }]}>
+      {tone === 'danger' && <View style={[styles.statDot, { backgroundColor: color }]} />}
+      <Text style={[type.rowMeta, { color }]}>{label}</Text>
+    </View>
+  );
+}
+
+function EmptyLine({ title, text }: { title: string; text: string }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.empty}>
-      <Text variant="callout" tone="muted">
+      <Text style={[type.blockTitle, { color: colors.textMuted }]}>{title}</Text>
+      <Text tone="subtle" style={type.rowMeta}>
         {text}
       </Text>
-      {cta && (
-        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
-          {({ pressed }) => (
-            <Text variant="calloutStrong" style={{ opacity: pressed ? 0.6 : 1 }}>
-              {cta} →
-            </Text>
-          )}
-        </Pressable>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   loader: { marginTop: space.xxl },
-  empty: { padding: space.lg, gap: space.sm },
+  flex: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
+  headerText: { flex: 1, gap: 2 },
+  headerStats: { flexDirection: 'row', gap: space.sm, paddingBottom: 4 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, height: 24 },
+  statDot: { width: 6, height: 6, borderRadius: 3 },
+  // Grand écran
+  wideScroll: { paddingHorizontal: space.xxl + 8, paddingTop: space.xxl, paddingBottom: space.xxxl },
+  wideColumn: { width: '100%', maxWidth: 1240, alignSelf: 'center', gap: space.xl },
+  block: { gap: space.md },
+  blockHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  link: { fontWeight: '600' },
+  cards: { flexDirection: 'row', gap: space.lg, flexWrap: 'wrap' },
+  bento: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start' },
+  main: { flex: 2, gap: space.lg, minWidth: 0 },
+  aside: { flex: 1, gap: space.lg, minWidth: 280, maxWidth: 400 },
+  kpi: { gap: 2, marginBottom: space.md },
+  lingering: { gap: space.xs },
+  lingerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 4 },
+  // Téléphone
+  narrowScroll: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 96 },
+  narrowColumn: { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', gap: space.xl },
+  empty: { paddingHorizontal: space.lg, paddingVertical: space.xl, gap: space.xs },
 });

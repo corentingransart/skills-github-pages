@@ -4,6 +4,8 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { useTheme } from '@/theme';
 
+import { isFocused, isHovered } from './hover';
+
 export type IconButtonProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
@@ -11,9 +13,11 @@ export type IconButtonProps = {
   size?: number;
   tone?: 'muted' | 'default' | 'danger';
   bordered?: boolean;
+  /** Masqué mais gardant sa place (actions de ligne visibles au survol). Reste atteignable au clavier. */
+  hidden?: boolean;
 };
 
-export function IconButton({ icon, label, onPress, size = 20, tone = 'muted', bordered = false }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, size = 20, tone = 'muted', bordered = false, hidden = false }: IconButtonProps) {
   const { colors } = useTheme();
   const color = tone === 'danger' ? colors.danger : tone === 'default' ? colors.text : colors.textSubtle;
   return (
@@ -22,10 +26,13 @@ export function IconButton({ icon, label, onPress, size = 20, tone = 'muted', bo
       accessibilityLabel={label}
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.btn,
         bordered && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.surface },
-        { opacity: pressed ? 0.5 : 1 },
+        isHovered(state) && { backgroundColor: colors.neutralSoft },
+        isFocused(state) && { borderWidth: 1, borderColor: colors.focusRing },
+        // Au focus clavier, l'action réapparaît même si la ligne n'est pas survolée.
+        { opacity: hidden && !isFocused(state) ? 0 : state.pressed ? 0.5 : 1 },
       ]}
     >
       <Ionicons name={icon} size={size} color={color} />

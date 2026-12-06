@@ -12,3 +12,5 @@ export { Segmented, type SegmentedProps } from './Segmented';
 export { Text, type AppTextProps } from './Text';
 export { TextField, type TextFieldProps } from './TextField';
 export { Toast, type ToastProps } from './Toast';
+export { Panel, type PanelProps } from './Panel';
+export { Kbd } from './Kbd';

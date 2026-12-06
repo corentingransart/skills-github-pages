@@ -5,22 +5,16 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, Screen, Section, Separator, Text } from '@/components/ui';
 import { MAX_CAPTURE_LENGTH } from '@/features/capture/limits';
-import { captureErrorMessages } from '@/features/capture/messages';
-import { ProposalRow, type Proposal } from '@/features/capture/ProposalRow';
-import { useDraft } from '@/features/capture/useDraft';
+import { ProposalRow } from '@/features/capture/ProposalRow';
+import { useCaptureFlow } from '@/features/capture/useCaptureFlow';
 import { useData } from '@/features/data/DataProvider';
-import { CaptureError, type Capture } from '@/features/data/types';
+import type { Capture } from '@/features/data/types';
 import { radius, space, type, useTheme } from '@/theme';
-
-type Mode = { kind: 'edit' } | { kind: 'review'; captureId: string; proposals: Proposal[] };
 
 export default function CaptureScreen() {
   const { colors } = useTheme();
-  const { repo, timeZone, objectives, captures, addTasks, reloadCaptures, showToast } = useData();
-  const { text, setText, clear } = useDraft();
-  const [mode, setMode] = useState<Mode>({ kind: 'edit' });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { timeZone, objectives, captures } = useData();
+  const { text, setText, mode, busy, error, analyse, addAccepted, setProposals, backToEdit } = useCaptureFlow();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   // Champ prêt à écrire dès l'ouverture de l'onglet (CLAUDE.md, section 10).
@@ -32,53 +26,10 @@ export default function CaptureScreen() {
     }, [mode.kind]),
   );
 
-  async function analyse() {
-    const note = text.trim();
-    if (!note) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await repo.parseCapture(note);
-      setMode({
-        kind: 'review',
-        captureId: res.capture_id,
-        proposals: res.tasks.map((t, i) => ({ ...t, key: `${res.capture_id}-${i}`, accepted: true })),
-      });
-    } catch (e) {
-      const code = e instanceof CaptureError ? e.code : 'unknown';
-      setError(captureErrorMessages[code]);
-      // Enregistrée côté serveur : la note est dans l'historique, le brouillon peut partir.
-      if (e instanceof CaptureError && e.captureId) clear();
-    } finally {
-      setBusy(false);
-      void reloadCaptures().catch(() => undefined);
-    }
-  }
-
-  async function addAccepted(proposals: Proposal[], captureId: string) {
-    const accepted = proposals.filter((p) => p.accepted && p.title.trim());
-    setBusy(true);
-    try {
-      await addTasks(
-        accepted.map(({ key: _key, accepted: _accepted, ...t }) => ({ ...t, title: t.title.trim() })),
-        captureId,
-      );
-      clear();
-      setMode({ kind: 'edit' });
-      const n = accepted.length;
-      showToast(n === 0 ? 'Note gardée, aucune tâche ajoutée' : `${n} tâche${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}`);
-      if (n > 0) router.navigate('/');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (mode.kind === 'review') {
-    const { proposals, captureId } = mode;
+    const { proposals } = mode;
     const count = proposals.filter((p) => p.accepted && p.title.trim()).length;
-    const update = (next: Proposal[]) => setMode({ ...mode, proposals: next });
+    const update = setProposals;
     return (
       <Screen
         title={proposals.length === 0 ? 'Aucune tâche' : 'À valider'}
@@ -114,9 +65,9 @@ export default function CaptureScreen() {
           <Button
             label={count === 0 ? 'Terminer' : `Ajouter ${count} tâche${count > 1 ? 's' : ''}`}
             loading={busy}
-            onPress={() => void addAccepted(proposals, captureId)}
+            onPress={() => void addAccepted().then((n) => n && router.navigate('/'))}
           />
-          <Button label="Revenir à la note" variant="ghost" size="md" onPress={() => setMode({ kind: 'edit' })} />
+          <Button label="Revenir à la note" variant="ghost" size="md" onPress={backToEdit} />
         </View>
       </Screen>
     );
@@ -158,7 +109,7 @@ export default function CaptureScreen() {
       <View style={styles.actions}>
         <Button
           label={busy ? 'Analyse…' : 'Transformer en tâches'}
-          icon={<Ionicons name="sparkles" size={16} color={colors.onAccent} />}
+          icon={<Ionicons name="sparkles" size={16} color={colors.background} />}
           loading={busy}
           disabled={!text.trim() || tooLong}
           onPress={() => void analyse()}

@@ -13,6 +13,7 @@ export const space = {
 } as const;
 
 export const radius = {
+  xs: 6,
   sm: 8,
   md: 12,
   lg: 16,
@@ -43,9 +44,23 @@ export const type = {
   /** Petite légende de graphique, chiffres alignés. */
   micro: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, fontVariant: ['tabular-nums'] },
   number: { fontFamily: fonts.semibold, fontSize: 40, lineHeight: 44, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  // Échelle « bureau » (grand écran) : plus dense, à la Linear.
+  /** Titre de page sur ordinateur. */
+  pageTitle: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.7 },
+  /** Titre de bloc (« Priorités du jour »). */
+  blockTitle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, letterSpacing: -0.1 },
+  /** Ligne de liste dense. */
+  row: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, letterSpacing: -0.1 },
+  /** Détail d'une ligne dense (espace, échéance…). */
+  rowMeta: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  /** Chiffre clé d'une carte. */
+  stat: { fontFamily: fonts.semibold, fontSize: 26, lineHeight: 30, letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;
+
+/** Durées d'animation (web : transitions CSS ; natif : Animated). */
+export const motion = { fast: 120, base: 180 } as const;
 
 /** Largeur max du contenu sur grand écran (web / iPad). */
 export const contentMaxWidth = 680;
