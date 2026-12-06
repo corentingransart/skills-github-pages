@@ -708,4 +708,5 @@ Widget écran d'accueil, extension de partage, Raccourci Siri / App Intents, tra
 - Toute nouvelle table : RLS activée + policy propriétaire dans la même migration.
 - Les statistiques viennent de `task_events` ; ne jamais écrire dans `task_events` depuis le client.
 - Chaque PR : décrire comment tester sur le dev build.
+- Tout travail d'interface (écran, composant, onglets, Capture, animation, haptique, texte) : charger d'abord le skill `.claude/skills/fokaly-ui/SKILL.md`. Il prime sur les skills officiels installés à côté (`frontend-design`, `expo-*`, mis à jour avec `npx skills update`).
 - Challenger mes idées si elles sortent du plan ou cassent un seuil de phase.
