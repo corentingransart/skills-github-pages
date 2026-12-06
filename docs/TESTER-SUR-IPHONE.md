@@ -70,6 +70,7 @@ eas --version
 ```
 ✅ Attendu : `eas-cli/` suivi d'un numéro (16 ou plus).
 Si tu vois `'eas' n'est pas reconnu`, ferme cmd, rouvre-la, refais `cd %USERPROFILE%\fokaly` puis réessaie.
+Si ça ne marche toujours pas, remplace `eas` par `npx eas-cli@latest` dans toutes les commandes (par exemple `npx eas-cli@latest login`).
 
 ---
 
@@ -84,6 +85,8 @@ Tape ton email (ou nom d'utilisateur) Expo, Entrée, puis ton mot de passe (il n
 ---
 
 ## Étape 5 — Relier Fokaly à ton compte Expo (une seule fois)
+
+✅ **Déjà fait** (ID `b147a261-...` enregistré dans le projet le 6 décembre). Passe à l'étape 6. Le texte ci-dessous ne sert que sur un autre compte Expo.
 
 ```
 eas init
@@ -188,4 +191,4 @@ Puis, au choix :
 | Pas d'email « completed processing » après 1 h | Apple est lent, ou l'envoi a échoué. | Sur expo.dev, ouvre le build → onglet **Submissions** : si c'est rouge, envoie-moi le lien. |
 | « Continuer avec Apple » affiche une erreur | Supabase ne connaît pas encore l'identifiant de l'app. | Connecte-toi par email en attendant, et dis-le-moi : c'est un réglage à ajouter dans Supabase. |
 | Le lien de l'email ouvre Safari mais pas Fokaly | Le lien a été ouvert sur le PC, ou il a expiré. | Redemande un lien et ouvre l'email **sur l'iPhone**. |
-| Pendant `git checkout` ou `git pull` : `Your local changes ... would be overwritten` | Un fichier a été modifié sur ce PC (souvent par `npm install` ou `eas init`). | `git checkout -- .` puis relance. Si tu n'as pas encore envoyé ton ID Expo (étape 5), refais `eas init` ensuite et réponds **Y** pour relier le projet existant. |
+| Pendant `git checkout` ou `git pull` : `Your local changes ... would be overwritten` (souvent `app.json` ou `package-lock.json`) | Un fichier a été modifié sur ce PC, souvent par `npm install` ou `eas init`. L'ID Expo est déjà enregistré dans le projet, tu ne perds rien. | `git checkout -- .` puis relance la commande. |
