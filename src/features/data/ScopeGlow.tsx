@@ -20,7 +20,7 @@ export function ScopeGlow({ height = 240 }: { height?: number }) {
       <Svg width="100%" height={height} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity={scheme === 'dark' ? 0.13 : 0.1} />
+            <Stop offset="0" stopColor={color} stopOpacity={scheme === 'dark' ? 0.22 : 0.14} />
             <Stop offset="1" stopColor={color} stopOpacity={0} />
           </LinearGradient>
         </Defs>

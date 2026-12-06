@@ -6,9 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { WeeklyBars } from '@/components/charts';
 import { SettingsButton } from '@/components/layout/SettingsButton';
-import { Panel, PressableScale, Section, Separator, Text } from '@/components/ui';
+import { FadeSwap, Panel, PressableScale, Section, Separator, Text } from '@/components/ui';
 import { QuickCapture } from '@/features/capture/QuickCapture';
-import { filterByWorkspace, useData } from '@/features/data/DataProvider';
+import { filterByWorkspace, useData, type WorkspaceFilter } from '@/features/data/DataProvider';
 import type { Objective, Task } from '@/features/data/types';
 import { ScopeGlow } from '@/features/data/ScopeGlow';
 import { WorkspaceSwitch } from '@/features/data/WorkspaceSwitch';
@@ -22,7 +22,7 @@ import { groupByDue, isUrgent, todayPriorities } from '@/features/tasks/sort';
 import { FocusCard } from '@/features/tasks/FocusCard';
 import { TaskRow } from '@/features/tasks/TaskRow';
 import { dueBucket, dueBucketLabels, formatLongDay } from '@/lib/dates';
-import { contentMaxWidth, radius, space, type, useTheme, workspaceLabels } from '@/theme';
+import { contentMaxWidth, radius, scopeColor, space, type, useTheme, workspaceLabels } from '@/theme';
 
 /** Au-delà, l'écran passe en grille (barre latérale + bento). */
 const WIDE = 1024;
@@ -103,6 +103,7 @@ export default function TodayScreen() {
             {header}
             {errorLine}
             <QuickCapture />
+            <FadeSwap swapKey={filter} style={styles.wideColumn}>
             {priorities[0] ? <FocusCard key={priorities[0].id} task={priorities[0]} /> : noFocus}
 
             <View style={styles.block}>
@@ -165,6 +166,7 @@ export default function TodayScreen() {
                 <LingeringPanel tasks={visible} />
               </View>
             </View>
+            </FadeSwap>
           </View>
         </ScrollView>
       </View>
@@ -185,6 +187,7 @@ export default function TodayScreen() {
           {header}
           <WorkspaceSwitch />
           {errorLine}
+          <FadeSwap swapKey={filter} style={styles.narrowColumn}>
 
           {focusTask ? <FocusCard key={focusTask.id} task={focusTask} /> : noFocus}
 
@@ -228,17 +231,23 @@ export default function TodayScreen() {
               </>
             )}
           </View>
+          </FadeSwap>
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function EmptyToday({ hasTasks, filter }: { hasTasks: boolean; filter: string }) {
+function EmptyToday({ hasTasks, filter }: { hasTasks: boolean; filter: WorkspaceFilter }) {
   const { colors } = useTheme();
+  const scoped = filter !== 'all';
   return (
-    <View style={[styles.emptyFocus, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-      <Text style={[type.headline, { color: colors.text }]}>{hasTasks ? 'Rien d’urgent dans cet espace' : 'Rien de prévu aujourd’hui'}</Text>
+    <View style={[styles.emptyFocus, { borderColor: scoped ? scopeColor(colors, filter) : colors.border, backgroundColor: colors.surface }]}>
+      <Text style={[type.headline, { color: colors.text }]}>
+        {hasTasks
+          ? `Rien d’urgent ${scoped ? `côté ${workspaceLabels[filter]}` : 'dans cet espace'}`
+          : `Rien de prévu aujourd’hui${scoped ? ` côté ${workspaceLabels[filter]}` : ''}`}
+      </Text>
       <Text tone="muted" variant="callout">
         {hasTasks && filter !== 'all'
           ? 'Choisis « Tout » pour voir les autres espaces.'

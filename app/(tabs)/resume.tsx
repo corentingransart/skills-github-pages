@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } f
 
 import { MiniBars, Ring, withAlpha } from '@/components/charts';
 import { SettingsButton } from '@/components/layout/SettingsButton';
-import { AnimatedNumber, MetricCard, PressableScale, Screen, Segmented, Text } from '@/components/ui';
+import { AnimatedNumber, FadeSwap, MetricCard, PressableScale, Screen, Segmented, Text } from '@/components/ui';
 import { filterByWorkspace, useData } from '@/features/data/DataProvider';
 import { ScopeGlow } from '@/features/data/ScopeGlow';
 import { WorkspaceSwitch } from '@/features/data/WorkspaceSwitch';
@@ -46,7 +46,7 @@ export default function ResumeScreen() {
 
   return (
     <Screen
-      eyebrow={day.charAt(0).toUpperCase() + day.slice(1)}
+      eyebrow={`${day.charAt(0).toUpperCase() + day.slice(1)}${workspace ? ` · ${workspaceLabels[workspace]}` : ''}`}
       title="Résumé"
       headerRight={wide ? undefined : <SettingsButton />}
       backdrop={<ScopeGlow />}
@@ -63,10 +63,20 @@ export default function ResumeScreen() {
         </Text>
       )}
 
+      <FadeSwap swapKey={`${filter}-${period}`}>
       {!summary ? (
         <ActivityIndicator color={colors.textSubtle} style={styles.loader} />
       ) : recentDone < SUMMARY_MIN_DONE ? (
-        <EmptySummary done={recentDone} />
+        <EmptySummary
+          done={recentDone}
+          periodDone={summary.done_count}
+          prevDone={summary.done_prev_count}
+          label={range.label}
+          versus={range.previousLabel}
+          scope={filter}
+          open={filterByWorkspace(tasks, filter).length}
+          loading={loading}
+        />
       ) : (
         <View style={[styles.blocks, loading && { opacity: 0.6 }]}>
           <HeroCard
@@ -117,6 +127,7 @@ export default function ResumeScreen() {
           <LearnedCard heatmap={summary.heatmap} weeklyCounts={weeks.map((w) => w.count)} paces={paces} />
         </View>
       )}
+      </FadeSwap>
     </Screen>
   );
 }
@@ -167,7 +178,7 @@ function HeroCard({
             <Text variant="caption" style={{ color: diff > 0 ? colors.success : diff < 0 ? colors.danger : colors.textMuted, fontFamily: 'Inter_600SemiBold' }}>
               {diff > 0 ? `+${diff}` : diff < 0 ? `−${-diff}` : '='}
             </Text>{' '}
-            par rapport à {versus}
+            vs {versus}
           </Text>
         </View>
       </View>
@@ -236,9 +247,9 @@ function DeadlinesCard({ kept, total, label, period }: { kept: number; total: nu
   return (
     <MetricCard
       title="Échéances"
-      caption={label}
+      caption={`Tenues · ${label.toLowerCase()}`}
       value={total ? `${Math.round((kept / total) * 100)}` : '—'}
-      unit={total ? '% tenues' : undefined}
+      unit={total ? '%' : undefined}
       color={color}
       footer={total ? `${kept} sur ${total} terminées à temps` : 'Aucune échéance passée'}
       onPress={() => router.push({ pathname: '/stats/[metric]', params: { metric: 'echeances', period } })}
@@ -340,11 +351,48 @@ function LearnedCard({
   );
 }
 
-function EmptySummary({ done }: { done: number }) {
+/**
+ * Pas encore assez de données pour des graphiques : on montre quand même les vrais chiffres de la période
+ * et de l'espace choisis (sinon, changer de période ou d'espace ne change rien à l'écran).
+ */
+function EmptySummary({
+  done,
+  periodDone,
+  prevDone,
+  label,
+  versus,
+  scope,
+  open,
+  loading,
+}: {
+  done: number;
+  periodDone: number;
+  prevDone: number;
+  label: string;
+  versus: string;
+  scope: Workspace | 'all';
+  open: number;
+  loading: boolean;
+}) {
   const { colors } = useTheme();
+  const tint = scopeColor(colors, scope);
+  const where = scope === 'all' ? 'dans tous tes espaces' : `côté ${workspaceLabels[scope]}`;
   return (
+    <View style={styles.blocks}>
+    <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: withAlpha(tint, 0.35), opacity: loading ? 0.6 : 1 }]}>
+      <Text variant="callout" tone="muted">
+        {label} · {scope === 'all' ? 'Tous les espaces' : workspaceLabels[scope]}
+      </Text>
+      <View style={styles.heroNumber}>
+        <AnimatedNumber value={periodDone} style={[type.number, { color: tint }]} />
+        <Text style={[styles.heroOf, { color: tint }]}>{` terminée${periodDone > 1 ? 's' : ''}`}</Text>
+      </View>
+      <Text variant="caption" tone="subtle">
+        vs {prevDone} {versus} · {open} tâche{open > 1 ? 's' : ''} ouverte{open > 1 ? 's' : ''} {where}
+      </Text>
+    </View>
     <View style={[styles.empty, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Ring progress={done / SUMMARY_MIN_DONE} color={colors.accent} size={96} stroke={12}>
+      <Ring progress={done / SUMMARY_MIN_DONE} color={tint} trackColor={withAlpha(tint, 0.16)} size={96} stroke={12}>
         <Text variant="headline">
           {done}/{SUMMARY_MIN_DONE}
         </Text>
@@ -353,8 +401,8 @@ function EmptySummary({ done }: { done: number }) {
         Fokaly se cale sur ton rythme
       </Text>
       <Text tone="muted" style={styles.center}>
-        Encore {SUMMARY_MIN_DONE - done} tâche{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} bouclée{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} et tu verras ici ton
-        rythme, tes échéances tenues, où passe ton énergie (Pro, Perso, Partagé) et ton meilleur moment de la semaine.
+        Encore {SUMMARY_MIN_DONE - done} tâche{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} bouclée{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} {where} (sur 8 semaines) et tu
+        verras ici ton rythme, tes échéances tenues{scope === 'all' ? ', où passe ton énergie (Pro, Perso, Partagé)' : ''} et ton meilleur moment de la semaine.
       </Text>
       <Pressable accessibilityRole="button" onPress={() => router.navigate('/capture')} hitSlop={8}>
         {({ pressed }) => (
@@ -363,6 +411,7 @@ function EmptySummary({ done }: { done: number }) {
           </Text>
         )}
       </Pressable>
+    </View>
     </View>
   );
 }
