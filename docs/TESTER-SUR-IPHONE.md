@@ -168,7 +168,15 @@ Sur ton PC :
 
 ## Mettre à jour l'app plus tard
 
-Quand je pousse une nouvelle version : refais l'**étape 2** puis l'**étape 6** (les réponses Apple sont mémorisées, il y aura beaucoup moins de questions).
+Deux cas, je te dirai lequel à chaque fois :
+
+**Petite correction (le plus courant, 2 min, pas de TestFlight)** : refais l'**étape 2**, puis
+```
+npx eas-cli@latest update --channel production --message "correctifs"
+```
+✅ Attendu : `Published!`. Sur l'iPhone, ferme Fokaly (glisse-la vers le haut), rouvre-la, ferme-la encore et rouvre-la : la correction est là.
+
+**Grosse mise à jour (nouveau module iPhone)** : refais l'**étape 2** puis l'**étape 6**. Les réponses Apple sont mémorisées, il y aura beaucoup moins de questions.
 TestFlight te prévient quand la nouvelle version est prête : touche **Mettre à jour**.
 
 ---
