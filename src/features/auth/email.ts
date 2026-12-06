@@ -1,4 +1,5 @@
 import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
@@ -8,9 +9,13 @@ export function isValidEmail(email: string): boolean {
   return EMAIL_RE.test(email.trim());
 }
 
-/** Adresse de retour du lien magique : fokaly://auth/callback sur iPhone, <site>/auth/callback sur le web. */
+/**
+ * Adresse de retour du lien magique : fokaly://auth/callback sur iPhone, <site>/auth/callback sur le web.
+ * Écrite en dur sur iPhone : Linking.createURL('/auth/callback') donne fokaly:///auth/callback (3 barres),
+ * que Supabase refuse dans sa liste d'adresses autorisées (il retombait alors sur la Site URL).
+ */
 export function magicLinkRedirectUrl(): string {
-  return Linking.createURL('/auth/callback');
+  return Platform.OS === 'web' ? Linking.createURL('/auth/callback') : 'fokaly://auth/callback';
 }
 
 /**

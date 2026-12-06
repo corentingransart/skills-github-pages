@@ -8,15 +8,16 @@ import { Text } from '@/components/ui';
 import { isFocused, isHovered, webTransition } from '@/components/ui/hover';
 import { useAuth } from '@/features/auth';
 import { useData, type WorkspaceFilter } from '@/features/data/DataProvider';
-import { radius, space, type, useTheme, workspaceColor } from '@/theme';
+import { radius, scopeColor, scopeInk, scopeSoft, space, type, useTheme } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export const NAV: { href: Href; path: string; label: string; icon: IconName; iconActive: IconName }[] = [
-  { href: '/', path: '/', label: 'Aujourd’hui', icon: 'today-outline', iconActive: 'today' },
+  { href: '/', path: '/', label: 'Planning', icon: 'calendar-outline', iconActive: 'calendar' },
   { href: '/capture', path: '/capture', label: 'Capture', icon: 'create-outline', iconActive: 'create' },
   { href: '/resume', path: '/resume', label: 'Résumé', icon: 'stats-chart-outline', iconActive: 'stats-chart' },
-  { href: '/revue', path: '/revue', label: 'Revue', icon: 'file-tray-outline', iconActive: 'file-tray' },
+  { href: '/taches', path: '/taches', label: 'Toutes les tâches', icon: 'list-outline', iconActive: 'list' },
+  { href: '/revue', path: '/revue', label: 'À trancher', icon: 'file-tray-outline', iconActive: 'file-tray' },
 ];
 
 const SPACES: { value: WorkspaceFilter; label: string }[] = [
@@ -71,16 +72,10 @@ export function Sidebar() {
           <Item
             key={s.value}
             label={s.label}
-            icon={
-              s.value === 'all' ? (
-                <Ionicons name="layers-outline" size={15} color={colors.textMuted} />
-              ) : s.value === 'partage' ? (
-                <Ionicons name="people-outline" size={15} color={colors.textMuted} />
-              ) : (
-                <View style={[styles.dot, { backgroundColor: workspaceColor(colors, s.value) }]} />
-              )
-            }
+            icon={<View style={[styles.dot, { backgroundColor: scopeColor(colors, s.value) }]} />}
             active={filter === s.value}
+            tint={scopeInk(colors, s.value)}
+            tintSoft={scopeSoft(colors, s.value)}
             role="button"
             count={counts[s.value]}
             onPress={() => setFilter(s.value)}
@@ -112,8 +107,13 @@ function Item({
   count,
   onPress,
   role = 'link',
+  tint,
+  tintSoft,
 }: {
   role?: 'link' | 'button';
+  /** Couleur de l'espace : texte et fond teinté quand il est sélectionné. */
+  tint?: string;
+  tintSoft?: string;
   label: string;
   icon: ReactNode;
   active: boolean;
@@ -132,14 +132,14 @@ function Item({
         styles.item,
         webTransition,
         {
-          backgroundColor: active ? colors.surfaceRaised : isHovered(state) ? colors.surface : 'transparent',
+          backgroundColor: active ? (tintSoft ?? colors.surfaceRaised) : isHovered(state) ? colors.surface : 'transparent',
           borderColor: isFocused(state) ? colors.focusRing : 'transparent',
           opacity: state.pressed ? 0.7 : 1,
         },
       ]}
     >
       <View style={styles.icon}>{icon}</View>
-      <Text style={[type.row, styles.label, { color: active ? colors.text : colors.textMuted }, active && styles.labelActive]} numberOfLines={1}>
+      <Text style={[type.row, styles.label, { color: active ? (tint ?? colors.text) : colors.textMuted }, active && styles.labelActive]} numberOfLines={1}>
         {label}
       </Text>
       {count !== undefined && (

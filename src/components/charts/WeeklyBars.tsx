@@ -4,6 +4,8 @@ import { Text } from '@/components/ui';
 import { formatWeekLabel } from '@/lib/dates';
 import { radius, space, useTheme } from '@/theme';
 
+import { withAlpha } from './Ring';
+
 export type WeeklyBarsProps = {
   weeks: { week: string; count: number }[];
   height?: number;
@@ -11,11 +13,14 @@ export type WeeklyBarsProps = {
   highlightLast?: boolean;
   /** Libellés compacts : seulement la première et la dernière semaine (blocs étroits). */
   sparseAxis?: boolean;
+  /** Couleur de la semaine en cours (celle de l'espace ; ambre par défaut). */
+  color?: string;
 };
 
 /** Tâches terminées par semaine (8 semaines). La semaine en cours est en ambre : c'est le point focal de l'écran. */
-export function WeeklyBars({ weeks, height = 120, highlightLast = true, sparseAxis = false }: WeeklyBarsProps) {
+export function WeeklyBars({ weeks, height = 120, highlightLast = true, sparseAxis = false, color }: WeeklyBarsProps) {
   const { colors } = useTheme();
+  const tint = color ?? colors.accent;
   const max = Math.max(1, ...weeks.map((w) => w.count));
   const last = weeks.length - 1;
   return (
@@ -36,7 +41,7 @@ export function WeeklyBars({ weeks, height = 120, highlightLast = true, sparseAx
               <View
                 style={[
                   styles.bar,
-                  { height: h, backgroundColor: i === last ? (highlightLast ? colors.accent : colors.textMuted) : w.count === 0 ? colors.border : colors.borderStrong },
+                  { height: h, backgroundColor: i === last ? (highlightLast ? tint : colors.textMuted) : w.count === 0 ? colors.border : color ? withAlpha(tint, 0.38) : colors.borderStrong },
                 ]}
               />
             </View>

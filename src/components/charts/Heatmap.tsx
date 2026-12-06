@@ -9,8 +9,9 @@ const SLOTS = [2, 3, 4, 5, 6, 7];
 const SLOT_LABELS: Record<number, string> = { 2: '6 h', 3: '9 h', 4: '12 h', 5: '15 h', 6: '18 h', 7: '21 h' };
 
 /** Quand tu termines tes tâches : jour × créneau de 3 h, sur 4 semaines. */
-export function Heatmap({ cells }: { cells: { dow: number; slot: number; count: number }[] }) {
+export function Heatmap({ cells, color }: { cells: { dow: number; slot: number; count: number }[]; color?: string }) {
   const { colors } = useTheme();
+  const tint = color ?? colors.text;
   const map = new Map(cells.map((c) => [`${c.dow}-${c.slot}`, c.count]));
   const max = Math.max(1, ...cells.filter((c) => SLOTS.includes(c.slot)).map((c) => c.count));
   let best = { dow: 0, slot: 0, count: 0 };
@@ -38,7 +39,7 @@ export function Heatmap({ cells }: { cells: { dow: number; slot: number; count: 
                 key={i}
                 style={[
                   styles.cell,
-                  { backgroundColor: n === 0 ? colors.neutralSoft : colors.text, opacity: n === 0 ? 1 : 0.18 + 0.82 * (n / max) },
+                  { backgroundColor: n === 0 ? colors.neutralSoft : tint, opacity: n === 0 ? 1 : 0.25 + 0.75 * (n / max) },
                 ]}
               />
             );

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { PaceBar } from '@/components/charts';
 import { Text } from '@/components/ui';
 import { zonedParts } from '@/lib/dates';
-import { space, useTheme } from '@/theme';
+import { space, useTheme, workspaceColor } from '@/theme';
 
 import type { Objective } from '../data/types';
 import { computePace, formatAmount, paceLabels } from './pace';
@@ -38,7 +38,7 @@ export function ObjectiveRow({ objective, timeZone }: { objective: Objective; ti
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.neutralSoft : 'transparent' }]}
     >
       <View style={styles.top}>
-        <Text variant="bodyStrong" numberOfLines={1} style={styles.title}>
+        <Text variant="bodyStrong" numberOfLines={2} style={styles.title}>
           {objective.title}
         </Text>
         <Text variant="caption" style={{ color: statusColor, fontWeight: '600' }}>
@@ -46,14 +46,14 @@ export function ObjectiveRow({ objective, timeZone }: { objective: Objective; ti
         </Text>
       </View>
       <View style={styles.numbers}>
-        <Text variant="calloutStrong" style={styles.tabular}>
+        <Text variant="calloutStrong" style={[styles.tabular, { color: workspaceColor(colors, objective.workspace) }]}>
           {formatAmount(objective.progress)}
         </Text>
         <Text variant="callout" tone="subtle" style={styles.tabular}>
           / {formatAmount(objective.target_value)} {objective.unit}
         </Text>
       </View>
-      <PaceBar ratio={pace.ratio} expected={pace.expected} />
+      <PaceBar ratio={pace.ratio} expected={pace.expected} showLegend />
       <Text variant="caption" tone="subtle">
         {hint}
       </Text>

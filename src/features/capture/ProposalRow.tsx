@@ -10,7 +10,7 @@ import type { Objective, ProposedTask } from '../data/types';
 
 const NEXT_WS: Record<Workspace, Workspace> = { pro: 'perso', perso: 'partage', partage: 'pro' };
 
-export type Proposal = ProposedTask & { key: string; accepted: boolean };
+export type Proposal = ProposedTask & { key: string; accepted: boolean; /** Titre d'une tâche existante qui ressemble à celle-ci. */ duplicateOf?: string | null };
 
 export type ProposalRowProps = {
   proposal: Proposal;
@@ -27,7 +27,7 @@ export function ProposalRow({ proposal: p, timeZone, objectives, onChange, onRem
   const objective = p.objective_id ? objectives.find((o) => o.id === p.objective_id) : undefined;
 
   return (
-    <View style={[styles.row, !p.accepted && { opacity: 0.45 }]}>
+    <View style={[styles.row, !p.accepted && !p.duplicateOf && { opacity: 0.45 }]}>
       <Checkbox checked={p.accepted} label={`Garder : ${p.title}`} onPress={() => onChange({ ...p, accepted: !p.accepted })} />
       <View style={styles.body}>
         <TextInput
@@ -39,11 +39,20 @@ export function ProposalRow({ proposal: p, timeZone, objectives, onChange, onRem
           style={[type.body, styles.title, { color: colors.text }, Platform.OS === 'web' && styles.noOutline]}
           selectionColor={colors.accent}
         />
+        {p.duplicateOf && (
+          <View style={styles.dup}>
+            <Ionicons name="copy-outline" size={13} color={colors.warning} />
+            <Text variant="caption" style={{ color: colors.warning, flexShrink: 1 }}>
+              Déjà dans tes tâches : « {p.duplicateOf} ». Coche pour l’ajouter quand même.
+            </Text>
+          </View>
+        )}
         <View style={styles.chips}>
           <Chip
             label={workspaceLabels[p.workspace]}
-            accessibilityLabel={`Espace ${workspaceLabels[p.workspace]}, toucher pour changer`}
-            icon={<View style={[styles.dot, { backgroundColor: workspaceColor(colors, p.workspace) }]} />}
+            accessibilityLabel={`Rangée dans ${workspaceLabels[p.workspace]} par l’IA. Toucher pour passer en ${workspaceLabels[NEXT_WS[p.workspace]]}`}
+            tint={{ color: workspaceColor(colors, p.workspace), soft: colors[`${p.workspace}Soft`] }}
+            icon={<Ionicons name="swap-horizontal" size={12} color={workspaceColor(colors, p.workspace)} />}
             onPress={() => onChange({ ...p, workspace: NEXT_WS[p.workspace] })}
           />
           <Chip
@@ -101,4 +110,5 @@ const styles = StyleSheet.create({
   noOutline: { outlineStyle: 'none' } as object,
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs + 2 },
   dot: { width: 7, height: 7, borderRadius: 4 },
+  dup: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
 });

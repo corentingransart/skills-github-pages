@@ -134,15 +134,17 @@ export function QuickCapture() {
       />
       <View style={styles.footer}>
         <View style={styles.hint}>
-          {tooLong || flow.error || dictation.listening || !desktop ? (
-            <Text variant="caption" tone={tooLong || flow.error ? 'danger' : 'subtle'} numberOfLines={1} style={styles.flex}>
+          {tooLong || flow.error || flow.step || dictation.listening || !desktop ? (
+            <Text variant="caption" tone={tooLong || flow.error ? 'danger' : 'subtle'} numberOfLines={2} style={styles.flex}>
               {tooLong
                 ? `${flow.text.length} / ${MAX_CAPTURE_LENGTH} caractères`
                 : flow.error
                   ? flow.error
-                  : dictation.listening
-                    ? 'Je t’écoute… touche le micro pour arrêter'
-                    : ''}
+                  : flow.step
+                    ? flow.step
+                    : dictation.listening
+                      ? '● J’écoute…'
+                      : ''}
             </Text>
           ) : (
             <>
@@ -181,6 +183,9 @@ export function QuickCapture() {
         >
           <Ionicons name={dictation.listening ? 'stop' : 'mic-outline'} size={16} color={colors.text} />
         </Pressable>
+        {flow.canAddAsIs && !flow.busy && (
+          <Button label="Créer telle quelle" variant="secondary" size="sm" fullWidth={false} onPress={() => void flow.addAsIs()} />
+        )}
         <Button
           label={flow.busy ? 'Analyse…' : 'Structurer avec l’IA'}
           size="sm"

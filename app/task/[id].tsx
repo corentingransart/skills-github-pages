@@ -79,7 +79,7 @@ export default function TaskScreen() {
           {quickDateOptions(timeZone, task.due_date, undefined, { onlyAfterCurrent: false }).map((o) => (
             <Chip key={o.key} label={o.label} onPress={() => void save({ due_date: o.date.toISOString() })} />
           ))}
-          {task.due_date && <Chip label="Retirer" onPress={() => void save({ due_date: null })} />}
+          {task.due_date && <Chip label="Sans date" onPress={() => void save({ due_date: null })} />}
         </View>
         {task.postpone_count > 0 && (
           <Text variant="caption" tone="subtle">

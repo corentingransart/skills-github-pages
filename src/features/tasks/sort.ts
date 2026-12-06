@@ -26,10 +26,7 @@ export function sortByPriority(tasks: Task[], timeZone: string, now: Date = new 
 /** Priorités du jour : 3 à 5 tâches. Une tâche sans urgence n'y entre que pour compléter jusqu'à 3. */
 export function todayPriorities(tasks: Task[], timeZone: string, now: Date = new Date()): Task[] {
   const sorted = sortByPriority(tasks, timeZone, now);
-  const urgent = sorted.filter((t) => {
-    const b = dueBucket(t.due_date, timeZone, now);
-    return b === 'overdue' || b === 'today' || t.priority === 'high';
-  });
+  const urgent = sorted.filter((t) => isUrgent(t, timeZone, now));
   if (urgent.length >= 3) return urgent.slice(0, 5);
   return sorted.slice(0, 3);
 }
@@ -47,4 +44,15 @@ export function groupByDue(tasks: Task[], timeZone: string, now: Date = new Date
     if (bucket !== 'none') list.sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''));
     return { bucket, tasks: list };
   });
+}
+
+/** Tâche qui mérite d'être faite aujourd'hui : en retard, due aujourd'hui ou priorité haute. */
+export function isUrgent(t: Task, timeZone: string, now: Date = new Date()): boolean {
+  const b = dueBucket(t.due_date, timeZone, now);
+  return b === 'overdue' || b === 'today' || t.priority === 'high';
+}
+
+/** Nombre de reports après un changement de date (même règle que le trigger SQL : seulement vers plus tard). */
+export function nextPostponeCount(t: Pick<Task, 'due_date' | 'postpone_count'>, next: Date): number {
+  return t.due_date && next.getTime() > new Date(t.due_date).getTime() ? t.postpone_count + 1 : t.postpone_count;
 }

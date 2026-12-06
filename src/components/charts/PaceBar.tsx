@@ -2,17 +2,18 @@ import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Text } from '@/components/ui';
 import { radius, useTheme } from '@/theme';
 
 /**
  * Jauge d'objectif : progression réalisée (dégradé ambre sombre → ambre, seul dégradé de l'app)
  * et trait vertical à la progression attendue aujourd'hui.
  */
-export function PaceBar({ ratio, expected, height = 6 }: { ratio: number; expected: number | null; height?: number }) {
+export function PaceBar({ ratio, expected, height = 6, showLegend = false }: { ratio: number; expected: number | null; height?: number; showLegend?: boolean }) {
   const { colors } = useTheme();
   const id = `gauge-${useId().replace(/:/g, '')}`;
   const pct = Math.max(0, Math.min(1, ratio)) * 100;
-  return (
+  const bar = (
     <View style={[styles.track, { height, backgroundColor: colors.neutralSoft }]}>
       {pct > 0 && (
         <View style={[styles.fill, { width: `${pct}%`, borderRadius: height / 2 }]}>
@@ -32,10 +33,24 @@ export function PaceBar({ ratio, expected, height = 6 }: { ratio: number; expect
       )}
     </View>
   );
+  if (!showLegend || expected === null || expected <= 0 || expected >= 1) return bar;
+  // Le repère vertical s'explique tout seul : « où tu devrais en être aujourd'hui ».
+  return (
+    <View style={styles.legendWrap}>
+      {bar}
+      <View style={[styles.legend, expected > 0.6 ? { right: `${(1 - expected) * 100}%`, marginRight: -5 } : { left: `${expected * 100}%`, marginLeft: -5 }]}>
+        <Text variant="micro" tone="subtle" numberOfLines={1}>
+          {expected > 0.6 ? 'attendu aujourd’hui ▲' : '▲ attendu aujourd’hui'}
+        </Text>
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   track: { borderRadius: radius.pill, overflow: 'visible', justifyContent: 'center' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' },
   tick: { position: 'absolute', width: 2, marginLeft: -1, borderRadius: 1 },
+  legendWrap: { paddingBottom: 16 },
+  legend: { position: 'absolute', top: 10 },
 });
