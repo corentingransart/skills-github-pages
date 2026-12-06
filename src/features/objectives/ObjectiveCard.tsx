@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { PaceBar } from '@/components/charts';
 import { Text } from '@/components/ui';
 import { isFocused, isHovered, webTransition } from '@/components/ui/hover';
-import { radius, space, type, useTheme, workspaceColor, workspaceLabels } from '@/theme';
+import { radius, space, type, useTheme, workspaceColor, workspaceLabels, workspaceSoft } from '@/theme';
 
 import type { Objective } from '../data/types';
 import { todayIso } from './ObjectiveRow';
@@ -41,13 +41,13 @@ export function ObjectiveCard({ objective, timeZone }: { objective: Objective; t
       ]}
     >
       <View style={styles.top}>
-        <View style={[styles.badge, { backgroundColor: colors.neutralSoft }]}>
+        <View style={[styles.badge, { backgroundColor: workspaceSoft(colors, objective.workspace) }]}>
           {shared ? (
-            <Ionicons name="people-outline" size={12} color={colors.textMuted} />
+            <Ionicons name="people-outline" size={12} color={workspaceColor(colors, objective.workspace)} />
           ) : (
             <View style={[styles.dot, { backgroundColor: workspaceColor(colors, objective.workspace) }]} />
           )}
-          <Text tone="muted" style={[type.rowMeta, styles.badgeText]}>
+          <Text style={[type.rowMeta, styles.badgeText, { color: workspaceColor(colors, objective.workspace) }]}>
             {workspaceLabels[objective.workspace]}
           </Text>
         </View>
@@ -61,7 +61,7 @@ export function ObjectiveCard({ objective, timeZone }: { objective: Objective; t
       </Text>
 
       <View style={styles.numbers}>
-        <Text style={[type.stat, { color: colors.text }]}>{formatAmount(objective.progress)}</Text>
+        <Text style={[type.stat, { color: workspaceColor(colors, objective.workspace) }]}>{formatAmount(objective.progress)}</Text>
         <Text tone="subtle" style={[type.rowMeta, styles.tabular]}>
           / {formatAmount(objective.target_value)} {objective.unit}
         </Text>
@@ -70,7 +70,7 @@ export function ObjectiveCard({ objective, timeZone }: { objective: Objective; t
         </Text>
       </View>
 
-      <PaceBar ratio={pace.ratio} expected={pace.expected} height={6} />
+      <PaceBar ratio={pace.ratio} expected={pace.expected} height={6} showLegend />
       <Text tone="subtle" numberOfLines={1} style={type.rowMeta}>
         {hint}
       </Text>

@@ -2,6 +2,9 @@ import { useState } from 'react';
 
 import { useData } from '../data/DataProvider';
 import { CaptureError } from '../data/types';
+import { successFeedback } from '@/lib/feedback';
+
+import { findDuplicate } from './duplicates';
 import { captureErrorMessages } from './messages';
 import type { Proposal } from './ProposalRow';
 import { useDraft } from './useDraft';
@@ -13,7 +16,7 @@ export type CaptureMode = { kind: 'edit' } | { kind: 'review'; captureId: string
  * qui écrivent dans le même brouillon.
  */
 export function useCaptureFlow() {
-  const { repo, addTasks, reloadCaptures, showToast } = useData();
+  const { repo, addTasks, reloadCaptures, showToast, tasks } = useData();
   const draft = useDraft();
   const [mode, setMode] = useState<CaptureMode>({ kind: 'edit' });
   const [busy, setBusy] = useState(false);
@@ -29,7 +32,11 @@ export function useCaptureFlow() {
       setMode({
         kind: 'review',
         captureId: res.capture_id,
-        proposals: res.tasks.map((t, i) => ({ ...t, key: `${res.capture_id}-${i}`, accepted: true })),
+        // Une tâche déjà présente est proposée décochée, avec la mention « déjà dans tes tâches ».
+        proposals: res.tasks.map((t, i) => {
+          const duplicateOf = findDuplicate(t.title, tasks);
+          return { ...t, key: `${res.capture_id}-${i}`, accepted: !duplicateOf, duplicateOf };
+        }),
       });
     } catch (e) {
       const code = e instanceof CaptureError ? e.code : 'unknown';
@@ -49,12 +56,13 @@ export function useCaptureFlow() {
     setBusy(true);
     try {
       await addTasks(
-        accepted.map(({ key: _key, accepted: _accepted, ...t }) => ({ ...t, title: t.title.trim() })),
+        accepted.map(({ key: _key, accepted: _accepted, duplicateOf: _dup, ...t }) => ({ ...t, title: t.title.trim() })),
         mode.captureId,
       );
       draft.clear();
       setMode({ kind: 'edit' });
       const n = accepted.length;
+      if (n > 0) successFeedback();
       showToast(n === 0 ? 'Note gardée, aucune tâche ajoutée' : `${n} tâche${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}`);
       return n;
     } catch (e) {

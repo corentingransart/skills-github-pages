@@ -141,7 +141,7 @@ export function QuickCapture() {
                 : flow.error
                   ? flow.error
                   : dictation.listening
-                    ? 'Je t’écoute… touche le micro pour arrêter'
+                    ? '● J’écoute…'
                     : ''}
             </Text>
           ) : (

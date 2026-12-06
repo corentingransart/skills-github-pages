@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Fragment, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -5,19 +6,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { WeeklyBars } from '@/components/charts';
 import { SettingsButton } from '@/components/layout/SettingsButton';
-import { Panel, Section, Separator, Text } from '@/components/ui';
+import { Panel, PressableScale, Section, Separator, Text } from '@/components/ui';
 import { QuickCapture } from '@/features/capture/QuickCapture';
 import { filterByWorkspace, useData } from '@/features/data/DataProvider';
 import type { Objective, Task } from '@/features/data/types';
+import { ScopeGlow } from '@/features/data/ScopeGlow';
 import { WorkspaceSwitch } from '@/features/data/WorkspaceSwitch';
 import { NewObjectiveCard, ObjectiveCard } from '@/features/objectives/ObjectiveCard';
-import { ObjectiveRow, todayIso } from '@/features/objectives/ObjectiveRow';
+import { todayIso } from '@/features/objectives/ObjectiveRow';
+import { ObjectiveTile } from '@/features/objectives/ObjectiveTile';
 import { computePace } from '@/features/objectives/pace';
 import { useSummary } from '@/features/summary/useSummary';
 import { groupByDue, todayPriorities } from '@/features/tasks/sort';
+import { FocusCard } from '@/features/tasks/FocusCard';
 import { TaskRow } from '@/features/tasks/TaskRow';
 import { dueBucket, dueBucketLabels, formatLongDay } from '@/lib/dates';
-import { contentMaxWidth, space, type, useTheme, workspaceLabels } from '@/theme';
+import { contentMaxWidth, radius, space, type, useTheme, workspaceLabels } from '@/theme';
 
 /** Au-delà, l'écran passe en grille (barre latérale + bento). */
 const WIDE = 1024;
@@ -80,11 +84,13 @@ export default function TodayScreen() {
   if (wide) {
     return (
       <View role="main" style={[styles.root, { backgroundColor: colors.background }]}>
+        <ScopeGlow />
         <ScrollView contentContainerStyle={styles.wideScroll} keyboardShouldPersistTaps="handled">
           <View style={styles.wideColumn}>
             {header}
             {errorLine}
             <QuickCapture />
+            {priorities[0] && <FocusCard key={priorities[0].id} task={priorities[0]} />}
 
             <View style={styles.block}>
               <View style={styles.blockHead}>
@@ -113,10 +119,16 @@ export default function TodayScreen() {
 
             <View style={styles.bento}>
               <View style={styles.main}>
-                <Panel title="Priorités du jour" meta={String(priorities.length)} flush>
-                  {priorities.length === 0 ? (
+                <Panel title="Autres priorités du jour" meta={String(Math.max(0, priorities.length - 1))} flush>
+                  {priorities.length <= 1 ? (
                     <EmptyLine
-                      title={tasks.length === 0 ? 'Rien de prévu aujourd’hui' : `Aucune priorité côté ${filter === 'all' ? '' : workspaceLabels[filter]}`}
+                      title={
+                        priorities.length === 1
+                          ? 'Rien d’autre d’urgent'
+                          : tasks.length === 0
+                            ? 'Rien de prévu aujourd’hui'
+                            : `Aucune priorité côté ${filter === 'all' ? '' : workspaceLabels[filter]}`
+                      }
                       text={
                         tasks.length === 0
                           ? 'Écris ce que tu as en tête dans la capture : l’IA en fait des tâches datées.'
@@ -124,7 +136,7 @@ export default function TodayScreen() {
                       }
                     />
                   ) : (
-                    <TaskList tasks={priorities} focusFirst showWorkspace={showWorkspace} />
+                    <TaskList tasks={priorities.slice(1)} showWorkspace={showWorkspace} />
                   )}
                 </Panel>
                 {rest.map((g) => (
@@ -144,51 +156,102 @@ export default function TodayScreen() {
     );
   }
 
-  // Téléphone : une colonne.
+  // Téléphone : l'essentiel seulement. LA tâche du moment en relief, les autres priorités, les objectifs.
+  // Le reste (cette semaine, plus tard, sans date) est à un geste, dans « Toutes les tâches ».
+  const [focusTask, ...otherPriorities] = priorities;
+  const later = visible.length - priorities.length;
+  const otherOverdue = otherPriorities.filter((t) => dueBucket(t.due_date, timeZone) === 'overdue').length;
+  const stuck = visible.filter((t) => t.postpone_count >= 3).length;
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScopeGlow />
       <ScrollView contentContainerStyle={styles.narrowScroll} keyboardShouldPersistTaps="handled">
         <View style={styles.narrowColumn}>
           {header}
           <WorkspaceSwitch />
           {errorLine}
-          <QuickCapture />
 
-          <Section title="Priorités">
-            {priorities.length === 0 ? (
-              <EmptyLine
-                title={tasks.length === 0 ? 'Rien de prévu aujourd’hui' : 'Aucune priorité dans cet espace'}
-                text={tasks.length === 0 ? 'Écris ce que tu as en tête juste au-dessus : l’IA en fait des tâches datées.' : 'Choisis « Tout » pour voir les autres espaces.'}
-              />
-            ) : (
-              <TaskList tasks={priorities} focusFirst showWorkspace={showWorkspace} dense={false} />
-            )}
-          </Section>
+          {focusTask ? (
+            <FocusCard key={focusTask.id} task={focusTask} />
+          ) : (
+            <EmptyToday hasTasks={tasks.length > 0} filter={filter} />
+          )}
 
-          <Section title="Objectifs" actionLabel="+ Objectif" onAction={() => router.push('/objective/new')}>
+          {otherPriorities.length > 0 && (
+            <Section title={otherOverdue > 0 ? `Priorités · ${otherOverdue} en retard` : 'Priorités'}>
+              <TaskList tasks={otherPriorities} showWorkspace={showWorkspace} dense={false} />
+            </Section>
+          )}
+
+          <View style={styles.block}>
+            <View style={styles.blockHead}>
+              <Text variant="label" tone="subtle">
+                Objectifs
+              </Text>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/objective/new')} hitSlop={8}>
+                <Text variant="calloutStrong" tone="muted">
+                  + Objectif
+                </Text>
+              </Pressable>
+            </View>
             {visibleObjectives.length === 0 ? (
               <EmptyLine
                 title="Aucun objectif"
                 text="Un chiffre et une échéance (ex. 20 rendez-vous prospects d’ici fin janvier) : tu sais chaque jour si tu tiens le rythme."
               />
             ) : (
-              visibleObjectives.map((o, i) => (
-                <Fragment key={o.id}>
-                  {i > 0 && <Separator inset={space.lg} />}
-                  <ObjectiveRow objective={o} timeZone={timeZone} />
-                </Fragment>
-              ))
+              <View style={styles.tiles}>
+                {visibleObjectives.map((o) => (
+                  <ObjectiveTile key={o.id} objective={o} timeZone={timeZone} />
+                ))}
+              </View>
             )}
-          </Section>
+          </View>
 
-          {rest.map((g) => (
-            <Section key={g.bucket} title={`${dueBucketLabels[g.bucket]} · ${g.tasks.length}`}>
-              <TaskList tasks={g.tasks} showWorkspace={showWorkspace} dense={false} />
-            </Section>
-          ))}
+          <View style={[styles.links, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <LinkRow icon="list-outline" label="Toutes les tâches" count={later > 0 ? `${later} de plus` : undefined} onPress={() => router.navigate('/taches')} />
+            {stuck > 0 && (
+              <>
+                <Separator inset={space.lg} />
+                <LinkRow icon="file-tray-outline" label="À trancher (repoussées 3×)" count={String(stuck)} danger onPress={() => router.navigate('/revue')} />
+              </>
+            )}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function EmptyToday({ hasTasks, filter }: { hasTasks: boolean; filter: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.emptyFocus, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+      <Text style={[type.headline, { color: colors.text }]}>{hasTasks ? 'Rien d’urgent dans cet espace' : 'Rien de prévu aujourd’hui'}</Text>
+      <Text tone="muted" variant="callout">
+        {hasTasks && filter !== 'all'
+          ? 'Choisis « Tout » pour voir les autres espaces.'
+          : 'Touche « Capturer » en bas et écris (ou dicte) ce que tu as en tête : l’IA en fait des tâches datées.'}
+      </Text>
+    </View>
+  );
+}
+
+function LinkRow({ icon, label, count, danger = false, onPress }: { icon: 'list-outline' | 'file-tray-outline'; label: string; count?: string; danger?: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <PressableScale accessibilityRole="button" onPress={onPress} scale={0.98} style={styles.linkRow}>
+      <Ionicons name={icon} size={18} color={danger ? colors.danger : colors.textMuted} />
+      <Text variant="calloutStrong" style={styles.flex} numberOfLines={1}>
+        {label}
+      </Text>
+      {count && (
+        <Text variant="caption" style={{ color: danger ? colors.danger : colors.textSubtle, fontFamily: 'Inter_600SemiBold' }}>
+          {count}
+        </Text>
+      )}
+      <Ionicons name="chevron-forward" size={16} color={colors.textSubtle} />
+    </PressableScale>
   );
 }
 
@@ -244,7 +307,7 @@ function WeekPanel() {
 function LingeringPanel({ tasks }: { tasks: Task[] }) {
   const lingering = tasks.filter((t) => t.postpone_count >= 2).sort((a, b) => b.postpone_count - a.postpone_count);
   return (
-    <Panel title="Ce qui traîne" meta={lingering.length ? String(lingering.length) : undefined} actionLabel="Revue →" onAction={() => router.navigate('/revue')}>
+    <Panel title="Ce qui traîne" meta={lingering.length ? String(lingering.length) : undefined} actionLabel="Revue →" onAction={() => router.push('/revue')}>
       {lingering.length === 0 ? (
         <Text variant="caption" tone="subtle">
           Rien ne traîne : aucune tâche repoussée deux fois ou plus.
@@ -318,7 +381,11 @@ const styles = StyleSheet.create({
   lingering: { gap: space.xs },
   lingerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 4 },
   // Téléphone
-  narrowScroll: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 96 },
+  narrowScroll: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 120 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  links: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 52 },
+  emptyFocus: { borderRadius: radius.xl, borderWidth: 1, borderStyle: 'dashed', padding: space.lg, gap: space.xs },
   narrowColumn: { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', gap: space.xl },
   empty: { paddingHorizontal: space.lg, paddingVertical: space.xl, gap: space.xs },
 });

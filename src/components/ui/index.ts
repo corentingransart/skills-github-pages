@@ -14,3 +14,6 @@ export { TextField, type TextFieldProps } from './TextField';
 export { Toast, type ToastProps } from './Toast';
 export { Panel, type PanelProps } from './Panel';
 export { Kbd } from './Kbd';
+export { AnimatedNumber } from './AnimatedNumber';
+export { MetricCard, type MetricCardProps } from './MetricCard';
+export { PressableScale, type PressableScaleProps } from './PressableScale';

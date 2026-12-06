@@ -5,7 +5,7 @@ import { Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 /** Part des échéances tenues (anneau). */
-export function DeadlineDonut({ kept, total, size = 76 }: { kept: number; total: number; size?: number }) {
+export function DeadlineDonut({ kept, total, size = 76, color }: { kept: number; total: number; size?: number; color?: string }) {
   const { colors } = useTheme();
   const stroke = 8;
   const r = (size - stroke) / 2;
@@ -24,7 +24,7 @@ export function DeadlineDonut({ kept, total, size = 76 }: { kept: number; total:
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke={colors.text}
+            stroke={color ?? colors.text}
             strokeWidth={stroke}
             fill="none"
             strokeLinecap="round"

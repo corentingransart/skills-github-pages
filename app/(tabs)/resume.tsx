@@ -1,15 +1,20 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { DeadlineDonut, Heatmap, SplitBar, WeeklyBars } from '@/components/charts';
-import { Screen, Section, Segmented, Separator, Text } from '@/components/ui';
+import { MiniBars, Ring, withAlpha } from '@/components/charts';
+import { SettingsButton } from '@/components/layout/SettingsButton';
+import { AnimatedNumber, MetricCard, PressableScale, Screen, Segmented, Text } from '@/components/ui';
 import { filterByWorkspace, useData } from '@/features/data/DataProvider';
+import { ScopeGlow } from '@/features/data/ScopeGlow';
 import { WorkspaceSwitch } from '@/features/data/WorkspaceSwitch';
-import { ObjectiveRow } from '@/features/objectives/ObjectiveRow';
+import { todayIso } from '@/features/objectives/ObjectiveRow';
+import { computePace } from '@/features/objectives/pace';
+import { bestSlot, deadlineTone, weeklyAverage } from '@/features/summary/insights';
 import { SUMMARY_MIN_DONE, useSummary } from '@/features/summary/useSummary';
-import type { Period } from '@/lib/dates';
-import { radius, space, type, useTheme, workspaceLabels } from '@/theme';
+import { formatLongDay, formatWeekLabel, type Period } from '@/lib/dates';
+import { radius, scopeColor, space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
 
 const PERIODS: readonly { value: Period; label: string }[] = [
   { value: 'week', label: 'Semaine' },
@@ -17,22 +22,39 @@ const PERIODS: readonly { value: Period; label: string }[] = [
   { value: 'quarter', label: 'Trimestre' },
 ];
 
+const SPACES: Workspace[] = ['pro', 'perso', 'partage'];
+
+/**
+ * Résumé à la manière d'Apple Fitness : une carte héro (l'anneau de la période), puis une grille de cartes.
+ * Chaque carte = un titre, UN chiffre clé en couleur, un mini-graphique, un chevron vers le détail.
+ */
 export default function ResumeScreen() {
   const { colors } = useTheme();
   const wide = useWindowDimensions().width >= 1024;
-  const { filter, objectives, timeZone } = useData();
+  const { filter, objectives, timeZone, tasks } = useData();
   const [period, setPeriod] = useState<Period>('week');
   const workspace = filter === 'all' ? null : filter;
   const { summary, range, weeks, recentDone, loading, error } = useSummary(period, workspace);
+  const tint = scopeColor(colors, filter);
+  const day = formatLongDay(new Date(), timeZone);
+
   const visibleObjectives = filterByWorkspace(objectives, filter);
-  const scope = workspace ? ` · ${workspaceLabels[workspace]}` : '';
+  const today = todayIso(timeZone);
+  const paces = visibleObjectives.map((o) => ({ o, pace: computePace(o, today) }));
+  const behind = paces.filter((p) => p.pace.status === 'behind');
+  const lingering = filterByWorkspace(tasks, filter).filter((t) => t.postpone_count >= 3);
 
   return (
-    <Screen title="Résumé" subtitle={`Où tu en es, en chiffres${scope}.`}>
+    <Screen
+      eyebrow={day.charAt(0).toUpperCase() + day.slice(1)}
+      title="Résumé"
+      headerRight={wide ? undefined : <SettingsButton />}
+      backdrop={<ScopeGlow />}
+    >
       <View style={styles.controls}>
-        <Segmented options={PERIODS} value={period} onChange={setPeriod} accessibilityLabel="Période" />
         {/* Sur ordinateur, le filtre d'espace est dans la barre latérale. */}
         {!wide && <WorkspaceSwitch />}
+        <Segmented options={PERIODS} value={period} onChange={setPeriod} accessibilityLabel="Période" />
       </View>
 
       {error && (
@@ -47,108 +69,228 @@ export default function ResumeScreen() {
         <EmptySummary done={recentDone} />
       ) : (
         <View style={[styles.blocks, loading && { opacity: 0.6 }]}>
-          <View style={styles.kpis}>
-            <Kpi label={`Terminées · ${range.label.toLowerCase()}`}>
-              <Text style={type.number}>{summary.done_count}</Text>
-              <Delta now={summary.done_count} before={summary.done_prev_count} versus={range.previousLabel} />
-            </Kpi>
-            <Kpi label="Échéances tenues">
-              <View style={styles.donutRow}>
-                <DeadlineDonut kept={summary.deadlines.kept} total={summary.deadlines.total} />
-                <Text variant="caption" tone="subtle" style={styles.flex}>
-                  {summary.deadlines.total === 0
-                    ? 'Aucune échéance passée sur la période.'
-                    : `${summary.deadlines.kept} sur ${summary.deadlines.total} terminées à temps.`}
-                </Text>
+          <HeroCard
+            done={summary.done_count}
+            prev={summary.done_prev_count}
+            label={range.label}
+            versus={range.previousLabel}
+            split={summary.split}
+            scope={filter}
+          />
+
+          {period === 'week' && <RecapCard />}
+
+          <View style={styles.grid}>
+            <RhythmCard counts={weeks.map((w) => w.count)} firstWeek={weeks[0]?.week} color={tint} period={period} />
+            <DeadlinesCard kept={summary.deadlines.kept} total={summary.deadlines.total} label={range.label} period={period} />
+            <MetricCard
+              title="Objectifs"
+              caption={visibleObjectives.length === 0 ? 'Aucun objectif' : behind.length === 0 ? 'Tous dans les temps' : `${behind.length} en retard`}
+              value={visibleObjectives.length === 0 ? '—' : `${visibleObjectives.length - behind.length}/${visibleObjectives.length}`}
+              unit={visibleObjectives.length ? 'ok' : undefined}
+              color={visibleObjectives.length === 0 ? colors.textMuted : behind.length ? colors.danger : colors.success}
+              onPress={() => router.push({ pathname: '/stats/[metric]', params: { metric: 'objectifs', period } })}
+            >
+              <View style={styles.objectiveBars}>
+                {paces.slice(0, 3).map(({ o, pace }) => (
+                  <View key={o.id} style={[styles.objTrack, { backgroundColor: withAlpha(workspaceColor(colors, o.workspace), 0.18) }]}>
+                    <View
+                      style={{ width: `${Math.round(Math.min(1, pace.ratio) * 100)}%`, backgroundColor: workspaceColor(colors, o.workspace), borderRadius: 4 }}
+                    />
+                  </View>
+                ))}
               </View>
-            </Kpi>
+            </MetricCard>
+            <MomentCard heatmap={summary.heatmap} color={tint} period={period} />
+            {!workspace && <SplitCard split={summary.split} period={period} />}
+            <MetricCard
+              title="À trancher"
+              caption="Repoussées 3× ou +"
+              value={String(lingering.length)}
+              unit={lingering.length > 1 ? 'tâches' : 'tâche'}
+              color={lingering.length ? colors.danger : colors.success}
+              footer={lingering[0] ? lingering[0].title : 'Rien ne traîne. Bravo.'}
+              onPress={() => router.navigate('/revue')}
+            />
           </View>
-
-          <Block title="8 dernières semaines">
-            <WeeklyBars weeks={weeks} />
-          </Block>
-
-          {!workspace && (
-            <Block title={`Répartition · ${range.label.toLowerCase()}`}>
-              <SplitBar split={summary.split} />
-            </Block>
-          )}
-
-          {visibleObjectives.length > 0 && (
-            <Section title="Objectifs et rythme">
-              {visibleObjectives.map((o, i) => (
-                <Fragment key={o.id}>
-                  {i > 0 && <Separator inset={space.lg} />}
-                  <ObjectiveRow objective={o} timeZone={timeZone} />
-                </Fragment>
-              ))}
-            </Section>
-          )}
-
-          <Block title="Quand tu avances · 4 semaines">
-            <Heatmap cells={summary.heatmap} />
-          </Block>
-
-          {summary.top_postponed.length > 0 && (
-            <Section title="Ce qui traîne">
-              {summary.top_postponed.map((t, i) => (
-                <Fragment key={t.id}>
-                  {i > 0 && <Separator inset={space.lg} />}
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push({ pathname: '/task/[id]', params: { id: t.id } })}
-                    style={({ pressed }) => [styles.postponed, pressed && { backgroundColor: colors.neutralSoft }]}
-                  >
-                    <Text variant="callout" numberOfLines={1} style={styles.flex}>
-                      {t.title}
-                    </Text>
-                    <Text variant="caption" tone="subtle">
-                      repoussée {t.postpone_count}×
-                    </Text>
-                  </Pressable>
-                </Fragment>
-              ))}
-            </Section>
-          )}
         </View>
       )}
     </Screen>
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Section title={title}>
-      <View style={styles.blockBody}>{children}</View>
-    </Section>
-  );
-}
-
-function Kpi({ label, children }: { label: string; children: ReactNode }) {
+/** Carte héro : l'anneau de la période, découpé par espace, rempli par rapport à la période précédente. */
+function HeroCard({
+  done,
+  prev,
+  label,
+  versus,
+  split,
+  scope,
+}: {
+  done: number;
+  prev: number;
+  label: string;
+  versus: string;
+  split: Partial<Record<Workspace, number>>;
+  scope: Workspace | 'all';
+}) {
   const { colors } = useTheme();
+  const tint = scopeColor(colors, scope);
+  const target = Math.max(1, prev);
+  const diff = done - prev;
+  const segments = scope === 'all' ? SPACES.map((w) => ({ value: split[w] ?? 0, color: workspaceColor(colors, w) })) : undefined;
   return (
-    <View style={[styles.kpi, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text variant="label" tone="subtle">
-        {label}
-      </Text>
-      {children}
+    <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[type.headline, { color: colors.text }]}>Tâches terminées</Text>
+      <View style={styles.heroBody}>
+        <Ring
+          progress={done / target}
+          color={scope === 'all' ? undefined : tint}
+          segments={segments}
+          trackColor={withAlpha(tint, 0.16)}
+          size={132}
+          stroke={18}
+          accessibilityLabel={`${done} tâches terminées, ${prev} ${versus}`}
+        />
+        <View style={styles.heroText}>
+          <Text variant="callout" tone="muted">
+            {label}
+          </Text>
+          <View style={styles.heroNumber}>
+            <AnimatedNumber value={done} style={[type.number, { color: tint }]} />
+            <Text style={[styles.heroOf, { color: tint }]}>/{prev}</Text>
+          </View>
+          <Text variant="caption" tone="subtle">
+            <Text variant="caption" style={{ color: diff > 0 ? colors.success : diff < 0 ? colors.danger : colors.textMuted, fontFamily: 'Inter_600SemiBold' }}>
+              {diff > 0 ? `+${diff}` : diff < 0 ? `−${-diff}` : '='}
+            </Text>{' '}
+            par rapport à {versus}
+          </Text>
+        </View>
+      </View>
+      {scope === 'all' && (
+        <View style={styles.legend}>
+          {SPACES.map((w) => (
+            <View key={w} style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: workspaceColor(colors, w) }]} />
+              <Text variant="caption" tone="muted">
+                {workspaceLabels[w]}
+              </Text>
+              <Text variant="caption" style={{ color: workspaceColor(colors, w), fontFamily: 'Inter_600SemiBold' }}>
+                {split[w] ?? 0}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
-function Delta({ now, before, versus }: { now: number; before: number; versus: string }) {
+function RecapCard() {
   const { colors } = useTheme();
-  const diff = now - before;
-  const color = diff > 0 ? colors.success : diff < 0 ? colors.danger : colors.textSubtle;
-  const sign = diff > 0 ? '+' : diff < 0 ? '−' : '±';
   return (
-    <Text variant="caption" tone="subtle">
-      <Text variant="caption" style={{ color, fontWeight: '600' }}>
-        {sign}
-        {Math.abs(diff)}
-      </Text>{' '}
-      par rapport à {versus}
-    </Text>
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel="Récap de la semaine"
+      onPress={() => router.push('/recap')}
+      style={[styles.recap, { backgroundColor: colors.accentSoft, borderColor: withAlpha(colors.accent, 0.35) }]}
+    >
+      <View style={[styles.recapIcon, { backgroundColor: colors.accent }]}>
+        <Ionicons name="sparkles" size={16} color={colors.onAccent} />
+      </View>
+      <View style={styles.flex}>
+        <Text variant="calloutStrong">Récap de la semaine</Text>
+        <Text variant="caption" tone="muted">
+          Ton bilan en 30 secondes, et quoi changer la semaine prochaine.
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </PressableScale>
+  );
+}
+
+function RhythmCard({ counts, firstWeek, color, period }: { counts: number[]; firstWeek?: string; color: string; period: Period }) {
+  const avg = weeklyAverage(counts);
+  return (
+    <MetricCard
+      title="Rythme"
+      caption="Moyenne par semaine"
+      value={avg ? (Math.round(avg * 10) / 10).toLocaleString('fr-FR') : '—'}
+      unit="tâches"
+      color={color}
+      onPress={() => router.push({ pathname: '/stats/[metric]', params: { metric: 'rythme', period } })}
+    >
+      <MiniBars values={counts} color={color} labels={[firstWeek ? formatWeekLabel(firstWeek) : '', 'cette sem.']} />
+    </MetricCard>
+  );
+}
+
+function DeadlinesCard({ kept, total, label, period }: { kept: number; total: number; label: string; period: Period }) {
+  const { colors } = useTheme();
+  const tone = deadlineTone(kept, total);
+  const color = { success: colors.success, warning: colors.warning, danger: colors.danger, none: colors.textMuted }[tone];
+  return (
+    <MetricCard
+      title="Échéances"
+      caption={label}
+      value={total ? `${Math.round((kept / total) * 100)}` : '—'}
+      unit={total ? '% tenues' : undefined}
+      color={color}
+      footer={total ? `${kept} sur ${total} terminées à temps` : 'Aucune échéance passée'}
+      onPress={() => router.push({ pathname: '/stats/[metric]', params: { metric: 'echeances', period } })}
+    >
+      <Ring progress={total ? kept / total : 0} color={color} size={44} stroke={7} />
+    </MetricCard>
+  );
+}
+
+function MomentCard({ heatmap, color, period }: { heatmap: { dow: number; slot: number; count: number }[]; color: string; period: Period }) {
+  const best = bestSlot(heatmap);
+  const { colors } = useTheme();
+  const max = Math.max(1, ...heatmap.map((c) => c.count));
+  return (
+    <MetricCard
+      title="Moment fort"
+      caption="Sur 4 semaines"
+      value={best ? best.day.charAt(0).toUpperCase() + best.day.slice(1) : '—'}
+      color={color}
+      footer={best ? best.range : 'Pas encore assez de données'}
+      onPress={() => router.push({ pathname: '/stats/[metric]', params: { metric: 'moment', period } })}
+    >
+      {/* Mini-carte de chaleur : 7 jours × 6 créneaux. */}
+      <View style={styles.miniHeat}>
+        {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+          <View key={d} style={styles.miniHeatCol}>
+            {[2, 3, 4, 5, 6, 7].map((s) => {
+              const n = heatmap.find((c) => c.dow === d && c.slot === s)?.count ?? 0;
+              return <View key={s} style={[styles.miniHeatCell, { backgroundColor: n ? withAlpha(color, 0.25 + 0.75 * (n / max)) : colors.neutralSoft }]} />;
+            })}
+          </View>
+        ))}
+      </View>
+    </MetricCard>
+  );
+}
+
+function SplitCard({ split, period }: { split: Partial<Record<Workspace, number>>; period: Period }) {
+  const { colors } = useTheme();
+  const total = SPACES.reduce((n, w) => n + (split[w] ?? 0), 0);
+  const top = [...SPACES].sort((a, b) => (split[b] ?? 0) - (split[a] ?? 0))[0] ?? 'pro';
+  return (
+    <MetricCard
+      title="Répartition"
+      caption={total ? `Surtout ${workspaceLabels[top]}` : 'Rien de terminé'}
+      value={total ? `${Math.round(((split[top] ?? 0) / total) * 100)}` : '—'}
+      unit={total ? `% ${workspaceLabels[top]}` : undefined}
+      color={workspaceColor(colors, top)}
+      onPress={() => router.push({ pathname: '/stats/[metric]', params: { metric: 'repartition', period } })}
+    >
+      <View style={styles.splitBar}>
+        {SPACES.map((w) => (split[w] ? <View key={w} style={{ flex: split[w], backgroundColor: workspaceColor(colors, w) }} /> : null))}
+      </View>
+    </MetricCard>
   );
 }
 
@@ -156,16 +298,15 @@ function EmptySummary({ done }: { done: number }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.empty, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Ring progress={done / SUMMARY_MIN_DONE} color={colors.accent} size={96} stroke={12}>
+        <Text variant="headline">
+          {done}/{SUMMARY_MIN_DONE}
+        </Text>
+      </Ring>
       <Text variant="headline">Encore {SUMMARY_MIN_DONE - done} tâche{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} à terminer</Text>
-      <Text tone="muted">
-        Les graphiques apparaissent à partir de {SUMMARY_MIN_DONE} tâches terminées : rythme par semaine, échéances tenues, répartition
-        Pro / Perso / Partagé, moments où tu avances le mieux.
-      </Text>
-      <View style={[styles.progress, { backgroundColor: colors.neutralSoft }]}>
-        <View style={{ width: `${(done / SUMMARY_MIN_DONE) * 100}%`, backgroundColor: colors.text, borderRadius: radius.pill }} />
-      </View>
-      <Text variant="caption" tone="subtle">
-        {done} / {SUMMARY_MIN_DONE}
+      <Text tone="muted" style={styles.center}>
+        Tes graphiques apparaissent à partir de {SUMMARY_MIN_DONE} tâches terminées : rythme, échéances tenues, répartition Pro / Perso / Partagé,
+        meilleur moment de la semaine.
       </Text>
       <Pressable accessibilityRole="button" onPress={() => router.navigate('/capture')} hitSlop={8}>
         {({ pressed }) => (
@@ -179,22 +320,27 @@ function EmptySummary({ done }: { done: number }) {
 }
 
 const styles = StyleSheet.create({
-  controls: { gap: space.sm },
+  controls: { gap: space.md },
   loader: { marginTop: space.xxl },
-  blocks: { gap: space.xl },
-  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  kpi: {
-    flexGrow: 1,
-    flexBasis: 220,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: space.lg,
-    gap: space.sm,
-  },
-  donutRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  blocks: { gap: space.md },
   flex: { flex: 1 },
-  blockBody: { padding: space.lg },
-  postponed: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  empty: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
-  progress: { height: 6, borderRadius: radius.pill, flexDirection: 'row', overflow: 'hidden', marginTop: space.sm },
+  center: { textAlign: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  hero: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.md },
+  heroBody: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
+  heroText: { flex: 1, gap: 2 },
+  heroNumber: { flexDirection: 'row', alignItems: 'baseline' },
+  heroOf: { fontFamily: 'Inter_600SemiBold', fontSize: 22, letterSpacing: -0.5 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  recap: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingRight: space.lg, borderRadius: radius.lg, borderWidth: 1 },
+  recapIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  objectiveBars: { gap: 6 },
+  objTrack: { height: 8, borderRadius: 4, flexDirection: 'row', overflow: 'hidden' },
+  miniHeat: { flexDirection: 'row', gap: 3 },
+  miniHeatCol: { flex: 1, gap: 3 },
+  miniHeatCell: { height: 7, borderRadius: 2 },
+  splitBar: { flexDirection: 'row', height: 10, borderRadius: radius.pill, overflow: 'hidden', gap: 2 },
+  empty: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.xl, gap: space.md, alignItems: 'center' },
 });

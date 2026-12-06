@@ -16,11 +16,13 @@ export type ScreenProps = {
   edges?: Edge[];
   /** Élément posé par-dessus le contenu (bandeau d'annulation…). */
   overlay?: ReactNode;
+  /** Décor derrière le contenu (halo de la couleur de l'espace). */
+  backdrop?: ReactNode;
   children: ReactNode;
 };
 
 /** Conteneur d'écran : fond, zones sûres, largeur max centrée sur grand écran. */
-export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, edges = ['top'], overlay, children }: ScreenProps) {
+export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, edges = ['top'], overlay, backdrop, children }: ScreenProps) {
   const { colors } = useTheme();
   // Grand écran : colonne plus large et marges d'application de bureau (la barre latérale occupe la gauche).
   const wide = useWindowDimensions().width >= 1024;
@@ -49,6 +51,7 @@ export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, e
 
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.background }]}>
+      {backdrop}
       {scroll ? (
         <ScrollView contentContainerStyle={[styles.scroll, wide && styles.scrollWide]} keyboardShouldPersistTaps="handled">
           {body}
@@ -64,7 +67,8 @@ export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, e
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1 },
-  scroll: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 96 },
+  // Bas de page : place pour la barre d'onglets flottante.
+  scroll: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 120 },
   scrollWide: { paddingHorizontal: space.xxl + 8, paddingTop: space.xxl },
   columnWide: { maxWidth: 880 },
   column: { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', gap: space.xl, flexGrow: 1 },

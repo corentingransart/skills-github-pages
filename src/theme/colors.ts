@@ -1,8 +1,10 @@
 /**
  * Fokaly, territoire « Point focal » (source : /mnt/project-files/logo/final/tokens/theme.ts).
  * Neutres graphite et un seul accent : l'ambre = le focus.
- * Règle : l'ambre n'apparaît qu'une fois par écran (la priorité ou l'action principale).
- * Les espaces Pro / Perso / Partagé sont en niveaux de gris pour ne pas concurrencer l'ambre.
+ * Couleurs sémantiques (à la manière d'Apple Fitness) : une couleur par espace, utilisée partout où l'espace
+ * apparaît (pastilles, chiffres clés, anneaux, graphiques, filtre). Pro = bleu, Perso = violet, Partagé = turquoise.
+ * L'ambre reste la marque : vue « Tout », point focal (première priorité) et anneau principal.
+ * Vert et rouge sont réservés aux statuts (à temps / en retard) : aucun espace ne les utilise.
  */
 export type Palette = {
   background: string;
@@ -31,6 +33,12 @@ export type Palette = {
   pro: string;
   perso: string;
   partage: string;
+  /** Fonds teintés des espaces (filtre sélectionné, pastilles). */
+  proSoft: string;
+  persoSoft: string;
+  partageSoft: string;
+  /** Statut intermédiaire (ex. 50 à 80 % d'échéances tenues). */
+  warning: string;
   /** Jauges d'objectif : seul dégradé de l'app (ambre sombre → ambre). */
   gaugeFrom: string;
   gaugeTo: string;
@@ -70,10 +78,14 @@ export const dark: Palette = {
   danger: '#FF6B5E',
   dangerSoft: '#2C1715',
   neutralSoft: '#1E2024',
-  pro: '#E6E6E3',
-  perso: '#9A9FA8',
-  // 3,9:1 sur la surface (seuil des éléments graphiques : 3:1).
-  partage: '#6E737D',
+  // Contrastes sur la surface #131417 : 7,1 / 7,6 / 9,5 (AA texte).
+  pro: '#5EA2FF',
+  perso: '#B794FF',
+  partage: '#35D0BA',
+  proSoft: '#14233A',
+  persoSoft: '#241B3A',
+  partageSoft: '#0F2A27',
+  warning: '#FFB224',
   gaugeFrom: '#6B4100',
   gaugeTo: '#FFB224',
   focusRing: '#9A9FA8',
@@ -101,9 +113,14 @@ export const light: Palette = {
   danger: '#C2321F',
   dangerSoft: '#FCEBE8',
   neutralSoft: '#F0F0ED',
-  pro: '#0E0F11',
-  perso: '#5C616B',
-  partage: '#8A8F97',
+  // Contrastes sur blanc : 5,2 / 5,7 / 5,5 (AA texte).
+  pro: '#2563EB',
+  perso: '#7C3AED',
+  partage: '#0F766E',
+  proSoft: '#E8F0FE',
+  persoSoft: '#F1EAFE',
+  partageSoft: '#E2F4F1',
+  warning: '#9A5F00',
   gaugeFrom: '#F3D08A',
   gaugeTo: '#B06F00',
   focusRing: '#5C616B',

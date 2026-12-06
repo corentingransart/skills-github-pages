@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { CloseButton } from '@/components/layout/CloseButton';
 import { Chip, Screen, Section, Separator, Text } from '@/components/ui';
 import { filterByWorkspace, useData } from '@/features/data/DataProvider';
 import type { Task } from '@/features/data/types';
@@ -17,7 +18,7 @@ export default function RevueScreen() {
     .sort((a, b) => b.postpone_count - a.postpone_count);
 
   return (
-    <Screen title="Revue" subtitle="Ce qui traîne depuis trop longtemps : décide une bonne fois.">
+    <Screen title="À trancher" subtitle="Repoussées 3 fois ou plus : replanifie, archive ou supprime, une bonne fois." headerRight={<CloseButton />}>
       {stuck.length === 0 ? (
         <Text tone="muted">
           Rien qui traîne. Les tâches repoussées {REVIEW_MIN_POSTPONES} fois ou plus apparaîtront ici, pour les replanifier, les archiver ou

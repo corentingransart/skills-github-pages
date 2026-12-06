@@ -14,7 +14,21 @@ export function useTheme(): { colors: Palette; scheme: 'light' | 'dark' } {
 
 export const workspaceLabels: Record<Workspace, string> = { pro: 'Pro', perso: 'Perso', partage: 'Partagé' };
 
-/** Couleur de la pastille d'un espace (niveaux de gris, l'ambre étant réservé au focus). */
+/** Couleur sémantique d'un espace (pastilles, chiffres, graphiques). */
 export function workspaceColor(colors: Palette, workspace: Workspace): string {
   return colors[workspace];
+}
+
+/** Fond teinté d'un espace. */
+export function workspaceSoft(colors: Palette, workspace: Workspace): string {
+  return colors[`${workspace}Soft`];
+}
+
+/** Couleur d'une vue : l'espace filtré, ou l'ambre de la marque pour « Tout ». */
+export function scopeColor(colors: Palette, scope: Workspace | 'all'): string {
+  return scope === 'all' ? colors.accent : colors[scope];
+}
+
+export function scopeSoft(colors: Palette, scope: Workspace | 'all'): string {
+  return scope === 'all' ? colors.accentSoft : colors[`${scope}Soft`];
 }

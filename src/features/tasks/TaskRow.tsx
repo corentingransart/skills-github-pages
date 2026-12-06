@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Checkbox, Chip, IconButton, Text } from '@/components/ui';
 import { webTransition } from '@/components/ui/hover';
 import { dueBucket, formatDue, quickDateOptions } from '@/lib/dates';
+import { successFeedback, tapFeedback } from '@/lib/feedback';
 import { space, type, useTheme, workspaceColor, workspaceLabels } from '@/theme';
 
 import { useData } from '../data/DataProvider';
@@ -22,9 +22,7 @@ export type TaskRowProps = {
   dense?: boolean;
 };
 
-function tap() {
-  if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined);
-}
+const tap = tapFeedback;
 
 /** Ligne de tâche : cocher, ouvrir le détail, repousser en deux touches. */
 export function TaskRow({ task, focus = false, showWorkspace = true, dense = false }: TaskRowProps) {
@@ -41,7 +39,7 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
   const objective = task.objective_id ? objectives.find((o) => o.id === task.objective_id) : undefined;
 
   function onCheck() {
-    tap();
+    successFeedback();
     setChecked(true);
     // Laisse voir la coche une fraction de seconde avant de retirer la ligne.
     setTimeout(() => completeTask(task.id), 220);
@@ -70,7 +68,17 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
         onHoverOut={() => setHovered(false)}
         style={[styles.row, dense && styles.denseRow, webTransition, dense && hovered && { backgroundColor: colors.surfaceRaised }]}
       >
-        <Checkbox checked={checked} focus={focus} size={dense ? 18 : 22} label={`Terminer : ${task.title}`} onPress={onCheck} />
+        {/* Retard : un trait rouge sur le bord, repérable sans lire la ligne. */}
+        {overdue && <View style={[styles.overdueBar, { backgroundColor: colors.danger }]} />}
+        <Checkbox
+          checked={checked}
+          focus={focus}
+          danger={overdue && !focus}
+          color={workspaceColor(colors, task.workspace)}
+          size={dense ? 18 : 22}
+          label={`Terminer : ${task.title}`}
+          onPress={onCheck}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityHint="Ouvre le détail de la tâche"
@@ -89,15 +97,22 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
               {showWorkspace && (
                 <View style={[styles.ws, styles.noShrink]}>
                   <View style={[styles.dot, { backgroundColor: workspaceColor(colors, task.workspace) }]} />
-                  <Text variant="caption" tone="subtle" style={metaStyle}>
+                  <Text variant="caption" style={[metaStyle, { color: workspaceColor(colors, task.workspace) }]}>
                     {workspaceLabels[task.workspace]}
                   </Text>
                 </View>
               )}
               {task.due_date && (
-                <Text variant="caption" numberOfLines={1} style={[metaStyle, styles.noShrink, { color: overdue ? colors.danger : colors.textSubtle }]}>
-                  {formatDue(task.due_date, timeZone)}
-                </Text>
+                <View style={[styles.ws, styles.noShrink]}>
+                  {overdue && <Ionicons name="alert-circle" size={13} color={colors.danger} />}
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={[metaStyle, overdue && styles.overdueText, { color: overdue ? colors.danger : colors.textSubtle }]}
+                  >
+                    {overdue ? `En retard · ${formatDue(task.due_date, timeZone)}` : formatDue(task.due_date, timeZone)}
+                  </Text>
+                </View>
               )}
               {task.priority === 'high' && (!dense || roomy) && (
                 <Text variant="caption" tone="subtle" numberOfLines={1} style={[metaStyle, styles.noShrink]}>
@@ -121,7 +136,8 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
           )}
         </Pressable>
         <IconButton
-          icon={postponing ? 'close' : 'arrow-redo-outline'}
+          // Calendrier + flèche : « changer la date » se comprend mieux qu'une flèche seule.
+          icon={postponing ? 'close' : 'calendar-outline'}
           size={18}
           label={postponing ? 'Fermer' : `Repousser : ${task.title}`}
           onPress={() => setPostponing((v) => !v)}
@@ -144,6 +160,8 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
 }
 
 const styles = StyleSheet.create({
+  overdueBar: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
+  overdueText: { fontFamily: 'Inter_600SemiBold' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.md, minHeight: 56 },
   denseRow: { minHeight: 40, paddingVertical: 6, gap: space.md },
   denseBody: { flexDirection: 'row', alignItems: 'center', gap: space.lg },

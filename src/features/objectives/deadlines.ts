@@ -18,13 +18,15 @@ export function addMonthsClamped(year: number, month: number, day: number, month
 export function deadlineOptions(timeZone: string, now: Date = new Date()): DeadlineOption[] {
   const p = zonedParts(now, timeZone);
   const q = Math.floor((p.month - 1) / 3) * 3 + 1;
-  return [
+  const options: DeadlineOption[] = [
     { key: 'month', label: 'Fin du mois', date: iso(zonedTime(timeZone, p.year, p.month + 1, 0, 12), timeZone) },
     { key: '1m', label: 'Dans 1 mois', date: addMonthsClamped(p.year, p.month, p.day, 1) },
     { key: 'quarter', label: 'Fin du trimestre', date: iso(zonedTime(timeZone, p.year, q + 3, 0, 12), timeZone) },
     { key: '3m', label: 'Dans 3 mois', date: addMonthsClamped(p.year, p.month, p.day, 3) },
     { key: 'none', label: 'Sans échéance', date: null },
   ];
+  // En dernier mois du trimestre, « Fin du trimestre » = « Fin du mois » : un seul choix, sinon deux puces s'allument.
+  return options.filter((o, i) => options.findIndex((x) => x.date === o.date) === i);
 }
 
 export function formatDeadline(date: string): string {
