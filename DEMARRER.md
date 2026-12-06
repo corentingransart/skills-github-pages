@@ -140,6 +140,23 @@ Pour arrêter l'app : clique dans la fenêtre et appuie sur **Ctrl + C**.
 
 ---
 
+## 7. Activer l'IA de la capture (une seule fois)
+
+L'onglet **Capture** transforme une note en tâches grâce à Claude Haiku (Anthropic). Il faut une clé, rangée dans Supabase : elle ne va jamais dans l'app ni dans ce dépôt, et tu n'as pas à la coller dans une conversation.
+
+1. Ouvre https://platform.claude.com/settings/keys et connecte-toi au compte où tu as tes crédits.
+2. Clique **Create Key**, nomme-la `fokaly`, puis **Copy**. ✅ Attendu : un texte qui commence par `sk-ant-`.
+3. (Conseillé) Dans **Settings > Limits**, mets une limite mensuelle de dépense, par exemple 10 $.
+4. Ouvre https://supabase.com/dashboard/project/mttlihuovqsubovlpibh/functions/secrets
+5. Dans **Add new secret** : *Name* = `ANTHROPIC_API_KEY`, *Value* = la clé copiée. Clique **Save**.
+   ✅ Attendu : `ANTHROPIC_API_KEY` apparaît dans la liste des secrets.
+6. Dans l'app, onglet **Capture**, écris « appeler le comptable jeudi matin et acheter du pain ce soir », puis **Transformer en tâches**.
+   ✅ Attendu : en quelques secondes, 2 tâches datées à valider. Si tu vois « L’IA n’est pas disponible pour l’instant », la clé n'est pas enregistrée : refais l'étape 5.
+
+Coût indicatif : moins d'un dixième de centime par note.
+
+---
+
 ## Mettre à jour (PC déjà installé)
 
 Quand il y a du nouveau sur GitHub, ouvre cmd (étape 0) puis :

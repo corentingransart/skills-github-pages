@@ -9,13 +9,16 @@ import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/features/auth';
+import { DataProvider } from '@/features/data/DataProvider';
 import { fonts, useTheme } from '@/theme';
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <ThemedNavigation />
+        <DataProvider>
+          <ThemedNavigation />
+        </DataProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
@@ -58,6 +61,12 @@ function ThemedNavigation() {
   }
 
   const signedIn = Boolean(session) || preview;
+  const modal = {
+    presentation: 'modal' as const,
+    headerShown: true,
+    headerStyle: { backgroundColor: colors.background },
+    headerShadowVisible: false,
+  };
 
   return (
     <ThemeProvider value={navTheme}>
@@ -65,16 +74,10 @@ function ThemedNavigation() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="settings"
-            options={{
-              presentation: 'modal',
-              headerShown: true,
-              title: 'Réglages',
-              headerStyle: { backgroundColor: colors.background },
-              headerShadowVisible: false,
-            }}
-          />
+          <Stack.Screen name="settings" options={{ ...modal, title: 'Réglages' }} />
+          <Stack.Screen name="task/[id]" options={{ ...modal, title: 'Tâche' }} />
+          <Stack.Screen name="objective/new" options={{ ...modal, title: 'Nouvel objectif' }} />
+          <Stack.Screen name="objective/[id]" options={{ ...modal, title: 'Objectif' }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" />

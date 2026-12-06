@@ -41,12 +41,16 @@ npx expo start --dev-client                     # puis ouvrir l'app installée s
 ## Supabase
 
 1. Créer un projet en région UE (Francfort ou Paris).
-2. SQL Editor : exécuter les fichiers de `supabase/migrations` dans l’ordre (0001, 0002, 0003).
+2. SQL Editor : exécuter les fichiers de `supabase/migrations` dans l’ordre (0001 à 0004).
    (ou `npx supabase link --project-ref <ref>` puis `npx supabase db push`)
 3. Authentication > Providers > Apple : activer, ajouter `fr.cococom.fokaly` dans *Client IDs*.
 4. Authentication > URL Configuration : *Site URL* = `http://localhost:8081` ; *Redirect URLs* : `http://localhost:8081/**` et `fokaly://**`. La connexion email se fait par lien magique, à ouvrir sur l'appareil où il a été demandé.
    Le service d'email intégré de Supabase n'envoie qu'aux membres de l'organisation, avec un quota bas : brancher un SMTP (ex. Resend) avant la bêta externe.
 5. Copier *Project URL* et la clé *anon / publishable* dans `.env`.
+6. Edge Functions : `npx supabase functions deploy parse-capture`. Secret `ANTHROPIC_API_KEY` (Edge Functions > Secrets) ; `LLM_MODEL` facultatif (défaut `claude-haiku-5-5`).
+7. Jeu de test IA (facultatif) : `npx supabase functions deploy capture-eval --no-verify-jwt`, secret `EVAL_TOKEN`, puis `POST /functions/v1/capture-eval` avec l'en-tête `x-eval-token`.
+
+Sans `.env`, l'app web démarre en **mode aperçu** (données de démonstration en mémoire, IA simulée) : pratique pour regarder le design sans compte.
 
 ## Arborescence
 
@@ -54,18 +58,24 @@ npx expo start --dev-client                     # puis ouvrir l'app installée s
 app/                 routes Expo Router (écrans minces)
   (auth)/sign-in.tsx Apple (iOS) + lien magique par email (iOS et web)
   auth/callback.tsx  retour du lien magique (échange du code PKCE)
-  (tabs)/            Cockpit, Capture, Résumé, Revue
+  (tabs)/            Aujourd'hui (cockpit), Capture, Résumé, Revue
+  task/[id].tsx      modifier une tâche
+  objective/         créer / modifier un objectif
   settings.tsx       compte, fuseau, déconnexion
 src/
-  components/ui/     Button, Card, Badge, Pill, TextField, Screen, EmptyState, Text
-  features/          logique métier (auth, profile…)
+  components/ui/     Button, Card, Badge, Pill, Chip, Checkbox, Segmented, Toast, Screen…
+  components/charts/ WeeklyBars, SplitBar, DeadlineDonut, Heatmap, PaceBar (SVG)
+  features/          logique métier (data, capture, tasks, objectives, summary, auth…)
   lib/               client Supabase, types de la base, dates
   theme/             couleurs clair / sombre, typo, espacements
 supabase/migrations/ schéma SQL + RLS
+supabase/functions/  parse-capture (IA), capture-eval (jeu de test)
 ```
 
 ## Aperçu
 
-![iPhone, thème clair](docs/screenshots/iphone-clair.png)
-![iPhone, thème sombre](docs/screenshots/iphone-sombre.png)
-![Web, grand écran](docs/screenshots/web-desktop.png)
+| Aujourd'hui | Capture | Aperçu IA | Résumé |
+|---|---|---|---|
+| ![](docs/screenshots/mobile-dark-aujourdhui.png) | ![](docs/screenshots/mobile-dark-capture.png) | ![](docs/screenshots/mobile-dark-apercu.png) | ![](docs/screenshots/mobile-dark-resume.png) |
+
+![Grand écran](docs/screenshots/web-aujourdhui.png)

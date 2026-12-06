@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 import { dark, light, type Palette } from './colors';
 
 export { brand, dark, light, type Palette } from './colors';
-export { contentMaxWidth, fonts, radius, space, type, type TypeVariant } from './tokens';
+export { contentMaxWidth, fonts, motion, radius, space, type, type TypeVariant } from './tokens';
 
 export type Workspace = 'pro' | 'perso' | 'partage';
 
