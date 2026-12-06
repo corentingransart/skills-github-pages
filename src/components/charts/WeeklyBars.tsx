@@ -14,7 +14,7 @@ export function WeeklyBars({ weeks, height = 120 }: WeeklyBarsProps) {
   return (
     <View
       accessible
-      accessibilityLabel={`Tâches terminées par semaine : ${weeks.map((w) => `${formatWeekLabel(w.week)} ${w.count}`).join(', ')}`}
+      accessibilityLabel={`Tâches terminées par semaine du lundi : ${weeks.map((w) => `${formatWeekLabel(w.week)} ${w.count}`).join(', ')}`}
     >
       <View style={[styles.plot, { height }]}>
         {weeks.map((w, i) => {
@@ -39,7 +39,7 @@ export function WeeklyBars({ weeks, height = 120 }: WeeklyBarsProps) {
       <View style={styles.axis}>
         {weeks.map((w, i) => (
           <Text key={w.week} variant="micro" tone="subtle" style={styles.tick} numberOfLines={1}>
-            {i === last ? 'Cette sem.' : i % 2 === 1 ? '' : formatWeekLabel(w.week)}
+            {formatWeekLabel(w.week)}
           </Text>
         ))}
       </View>

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { Checkbox, Chip, IconButton, Text } from '@/components/ui';
 import { formatDue, quickDateOptions } from '@/lib/dates';
@@ -34,8 +34,9 @@ export function ProposalRow({ proposal: p, timeZone, objectives, onChange, onRem
           value={p.title}
           onChangeText={(title) => onChange({ ...p, title })}
           accessibilityLabel="Titre de la tâche"
-          multiline
-          style={[type.body, styles.title, { color: colors.text }]}
+          // Sur le web, une zone multiligne réserve deux lignes même pour un titre court.
+          multiline={Platform.OS !== 'web'}
+          style={[type.body, styles.title, { color: colors.text }, Platform.OS === 'web' && styles.noOutline]}
           selectionColor={colors.accent}
         />
         <View style={styles.chips}>
@@ -97,6 +98,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.md },
   body: { flex: 1, gap: space.sm, paddingTop: 0 },
   title: { padding: 0, marginTop: -1 },
+  noOutline: { outlineStyle: 'none' } as object,
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs + 2 },
   dot: { width: 7, height: 7, borderRadius: 4 },
 });

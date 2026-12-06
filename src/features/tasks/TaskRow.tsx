@@ -55,14 +55,14 @@ export function TaskRow({ task, focus = false, showWorkspace = true }: TaskRowPr
 
   return (
     <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint="Ouvre le détail de la tâche"
-        onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
-        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.neutralSoft : 'transparent' }]}
-      >
+      <View style={styles.row}>
         <Checkbox checked={checked} focus={focus} label={`Terminer : ${task.title}`} onPress={onCheck} />
-        <View style={styles.body}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Ouvre le détail de la tâche"
+          onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
+          style={({ pressed }) => [styles.body, { opacity: pressed ? 0.6 : 1 }]}
+        >
           <Text variant="body" numberOfLines={2} style={checked && { color: colors.textSubtle, textDecorationLine: 'line-through' }}>
             {task.title}
           </Text>
@@ -101,14 +101,14 @@ export function TaskRow({ task, focus = false, showWorkspace = true }: TaskRowPr
               )}
             </View>
           )}
-        </View>
+        </Pressable>
         <IconButton
           icon={postponing ? 'close' : 'arrow-redo-outline'}
           size={18}
           label={postponing ? 'Fermer' : `Repousser : ${task.title}`}
           onPress={() => setPostponing((v) => !v)}
         />
-      </Pressable>
+      </View>
       {postponing && (
         <View style={styles.postpone}>
           <Text variant="caption" tone="subtle">

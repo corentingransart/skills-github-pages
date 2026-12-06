@@ -204,10 +204,8 @@ export function lastWeeks(to: Date, timeZone: string, count = 8): string[] {
   return out;
 }
 
-/** « 30 nov. » pour l'axe des barres hebdomadaires. */
+/** « 30/11 » : axe des barres hebdomadaires (court, tient sous une barre étroite). */
 export function formatWeekLabel(isoDay: string): string {
-  const [y, m, d] = isoDay.split('-').map(Number);
-  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(
-    new Date(Date.UTC(y ?? 2000, (m ?? 1) - 1, d ?? 1)),
-  );
+  const [, m, d] = isoDay.split('-');
+  return `${Number(d)}/${m}`;
 }

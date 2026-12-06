@@ -3,14 +3,13 @@ import { Fragment, useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { SettingsButton } from '@/components/layout/SettingsButton';
-import { Section, Separator, Text } from '@/components/ui';
+import { Screen, Section, Separator, Text } from '@/components/ui';
 import { filterByWorkspace, useData } from '@/features/data/DataProvider';
 import { WorkspaceSwitch } from '@/features/data/WorkspaceSwitch';
 import { ObjectiveRow } from '@/features/objectives/ObjectiveRow';
 import { groupByDue, todayPriorities } from '@/features/tasks/sort';
 import { TaskRow } from '@/features/tasks/TaskRow';
 import { dueBucketLabels, formatLongDay } from '@/lib/dates';
-import { Screen } from '@/components/ui/Screen';
 import { space, useTheme } from '@/theme';
 
 export default function TodayScreen() {
@@ -28,7 +27,7 @@ export default function TodayScreen() {
   const showWorkspace = filter === 'all';
 
   return (
-    <Screen eyebrow={day.charAt(0).toUpperCase() + day.slice(1)} title="Aujourd'hui" headerRight={<SettingsButton />}>
+    <Screen eyebrow={day.charAt(0).toUpperCase() + day.slice(1)} title="Aujourd’hui" headerRight={<SettingsButton />}>
       <WorkspaceSwitch />
 
       {!ready ? (
