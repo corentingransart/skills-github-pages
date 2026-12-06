@@ -16,7 +16,7 @@ import { radius, space, type, useTheme } from '@/theme';
 export default function CaptureScreen() {
   const { colors } = useTheme();
   const { timeZone, objectives, captures } = useData();
-  const { text, setText, mode, busy, error, analyse, addAccepted, setProposals, backToEdit } = useCaptureFlow();
+  const { text, setText, mode, busy, error, step, canAddAsIs, analyse, addAccepted, addAsIs, setProposals, backToEdit } = useCaptureFlow();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [micHint, setMicHint] = useState(false);
   const dictation = useDictation((chunk) => setText(text ? `${text.trimEnd()} ${chunk}` : chunk));
@@ -149,10 +149,26 @@ export default function CaptureScreen() {
             />
           </View>
         </View>
-        {error && (
-          <Text variant="callout" tone="danger">
-            {error}
+        {step && (
+          <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+            {step}
           </Text>
+        )}
+        {error && (
+          <View style={styles.errorBox}>
+            <Text variant="callout" tone="danger">
+              {error}
+            </Text>
+            {canAddAsIs && !busy && (
+              <Button
+                label="Créer la tâche telle quelle"
+                variant="secondary"
+                size="md"
+                icon={<Ionicons name="add" size={16} color={colors.text} />}
+                onPress={() => void addAsIs().then((ok) => ok && router.navigate('/'))}
+              />
+            )}
+          </View>
         )}
       </View>
 
@@ -232,6 +248,7 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   mic: { width: 56, height: 56, borderRadius: 28, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
+  errorBox: { gap: space.sm },
   quote: { borderLeftWidth: 2, paddingLeft: space.md },
   item: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.xs },
   itemMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },

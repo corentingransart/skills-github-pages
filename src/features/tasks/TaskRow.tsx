@@ -9,8 +9,10 @@ import { dueBucket, formatDue, quickDateOptions } from '@/lib/dates';
 import { successFeedback, tapFeedback } from '@/lib/feedback';
 import { space, type, useTheme, workspaceColor, workspaceLabels } from '@/theme';
 
+import { humanError, postponeMessage } from '../feedback/status';
 import { useData } from '../data/DataProvider';
 import type { Task } from '../data/types';
+import { nextPostponeCount } from './sort';
 
 export type TaskRowProps = {
   task: Task;
@@ -50,9 +52,9 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
     tap();
     try {
       await updateTask(task.id, { due_date: date.toISOString() });
-      showToast(`Repoussée : ${label.toLowerCase()}`);
-    } catch {
-      showToast('Impossible de repousser la tâche');
+      showToast(postponeMessage(label, nextPostponeCount(task, date)));
+    } catch (e) {
+      showToast(humanError(e, 'save'));
     }
   }
 

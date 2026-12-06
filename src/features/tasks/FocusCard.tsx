@@ -5,9 +5,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { Chip, PressableScale, Text } from '@/components/ui';
 import { dueBucket, formatDue, quickDateOptions } from '@/lib/dates';
+
+import { nextPostponeCount } from './sort';
 import { successFeedback } from '@/lib/feedback';
 import { radius, space, type, useTheme, workspaceColor, workspaceLabels, workspaceSoft } from '@/theme';
 
+import { humanError, postponeMessage } from '../feedback/status';
 import { useData } from '../data/DataProvider';
 import type { Task } from '../data/types';
 
@@ -118,8 +121,8 @@ export function FocusCard({ task }: { task: Task }) {
               onPress={() => {
                 setPostponing(false);
                 updateTask(task.id, { due_date: o.date.toISOString() })
-                  .then(() => showToast(`Repoussée : ${o.label.toLowerCase()}`))
-                  .catch(() => showToast('Impossible de repousser la tâche'));
+                  .then(() => showToast(postponeMessage(o.label, nextPostponeCount(task, o.date))))
+                  .catch((e: unknown) => showToast(humanError(e, 'save')));
               }}
             />
           ))}

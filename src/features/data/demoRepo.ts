@@ -5,6 +5,7 @@
 import { startOfDay, zonedParts, zonedTime } from '@/lib/dates';
 
 import type { Capture, Objective, ProposedTask, Repo, Summary, Task, TaskPatch, Workspace } from './types';
+import { CaptureError } from './types';
 
 const TZ = 'Europe/Paris';
 const DAY = 86_400_000;
@@ -247,10 +248,15 @@ export const demoRepo: Repo = {
   },
 
   async parseCapture(text) {
-    await delay(900);
+    await delay(1600);
     const now = new Date().toISOString();
     const capture: Capture = { id: id('c'), user_id: USER, content_text: text, processed_at: now, created_at: now };
     db.captures.push(capture);
+    // Aperçu dev : « #panne » simule une IA indisponible (pour voir l'écran d'erreur et sa porte de sortie).
+    if (text.includes('#panne')) {
+      capture.processed_at = null;
+      throw new CaptureError('llm_error', capture.id);
+    }
     return { capture_id: capture.id, tasks: fakeParse(text) };
   },
 
@@ -306,6 +312,15 @@ export const demoRepo: Repo = {
         .slice(0, 5)
         .map(({ id: tid, title, workspace: ws, postpone_count }) => ({ id: tid, title, workspace: ws, postpone_count })),
     };
+  },
+
+  async learning() {
+    await delay(120);
+    const done = db.events.filter((e) => e.type === 'done');
+    const doneBySpace: Partial<Record<Workspace, number>> = {};
+    for (const e of done) doneBySpace[e.workspace] = (doneBySpace[e.workspace] ?? 0) + 1;
+    const first = db.events.reduce((min, e) => (e.at < min ? e.at : min), new Date());
+    return { since: first.toISOString(), captures: db.captures.length, done: done.length, doneBySpace };
   },
 };
 

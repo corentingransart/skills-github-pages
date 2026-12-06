@@ -17,7 +17,8 @@ import { todayIso } from '@/features/objectives/ObjectiveRow';
 import { ObjectiveTile } from '@/features/objectives/ObjectiveTile';
 import { computePace } from '@/features/objectives/pace';
 import { useSummary } from '@/features/summary/useSummary';
-import { groupByDue, todayPriorities } from '@/features/tasks/sort';
+import { DayDoneCard } from '@/features/tasks/DayDoneCard';
+import { groupByDue, isUrgent, todayPriorities } from '@/features/tasks/sort';
 import { FocusCard } from '@/features/tasks/FocusCard';
 import { TaskRow } from '@/features/tasks/TaskRow';
 import { dueBucket, dueBucketLabels, formatLongDay } from '@/lib/dates';
@@ -31,11 +32,17 @@ export default function TodayScreen() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
-  const { tasks, objectives, timeZone, filter, ready, error } = useData();
+  const { tasks, objectives, timeZone, filter, ready, error, refresh, doneToday } = useData();
   const day = formatLongDay(new Date(), timeZone);
 
   const visible = useMemo(() => filterByWorkspace(tasks, filter), [tasks, filter]);
-  const priorities = useMemo(() => todayPriorities(visible, timeZone), [visible, timeZone]);
+  // Rien d'urgent (ni en retard, ni pour aujourd'hui, ni prioritaire) : pas de « priorités » de remplissage,
+  // la journée est bouclée (point d'arrêt positif, on ne pousse pas à enchaîner).
+  const urgentHere = useMemo(() => visible.some((t) => isUrgent(t, timeZone)), [visible, timeZone]);
+  const urgentElsewhere = filter !== 'all' && !urgentHere && tasks.some((t) => isUrgent(t, timeZone));
+  const priorities = useMemo(() => (urgentHere ? todayPriorities(visible, timeZone) : []), [urgentHere, visible, timeZone]);
+  const noFocus =
+    tasks.length === 0 && doneToday === 0 ? <EmptyToday hasTasks={false} filter={filter} /> : urgentElsewhere ? <EmptyToday hasTasks filter={filter} /> : <DayDoneCard />;
   const rest = useMemo(() => {
     const ids = new Set(priorities.map((t) => t.id));
     return groupByDue(visible.filter((t) => !ids.has(t.id)), timeZone);
@@ -58,7 +65,7 @@ export default function TodayScreen() {
       {wide ? (
         <View style={styles.headerStats}>
           {overdue > 0 && <Stat label={`${overdue} en retard`} tone="danger" />}
-          <Stat label={`${priorities.length} priorité${priorities.length > 1 ? 's' : ''} aujourd’hui`} />
+          {priorities.length > 0 && <Stat label={`${priorities.length} priorité${priorities.length > 1 ? 's' : ''} aujourd’hui`} />}
           <Stat label={`${visible.length} ouverte${visible.length > 1 ? 's' : ''}`} />
         </View>
       ) : (
@@ -76,9 +83,15 @@ export default function TodayScreen() {
   }
 
   const errorLine = error ? (
-    <Text variant="callout" tone="danger">
-      {error}
-    </Text>
+    <View style={[styles.errorBox, { borderColor: colors.dangerSoft, backgroundColor: colors.dangerSoft }]}>
+      <Ionicons name="cloud-offline-outline" size={18} color={colors.danger} />
+      <Text variant="callout" style={[styles.flex, { color: colors.text }]}>
+        {error}
+      </Text>
+      <Pressable accessibilityRole="button" onPress={() => void refresh()} hitSlop={8}>
+        <Text variant="calloutStrong">Réessayer</Text>
+      </Pressable>
+    </View>
   ) : null;
 
   if (wide) {
@@ -90,7 +103,7 @@ export default function TodayScreen() {
             {header}
             {errorLine}
             <QuickCapture />
-            {priorities[0] && <FocusCard key={priorities[0].id} task={priorities[0]} />}
+            {priorities[0] ? <FocusCard key={priorities[0].id} task={priorities[0]} /> : noFocus}
 
             <View style={styles.block}>
               <View style={styles.blockHead}>
@@ -119,6 +132,7 @@ export default function TodayScreen() {
 
             <View style={styles.bento}>
               <View style={styles.main}>
+                {priorities.length > 0 && (
                 <Panel title="Autres priorités du jour" meta={String(Math.max(0, priorities.length - 1))} flush>
                   {priorities.length <= 1 ? (
                     <EmptyLine
@@ -139,6 +153,7 @@ export default function TodayScreen() {
                     <TaskList tasks={priorities.slice(1)} showWorkspace={showWorkspace} />
                   )}
                 </Panel>
+                )}
                 {rest.map((g) => (
                   <Panel key={g.bucket} title={dueBucketLabels[g.bucket]} meta={String(g.tasks.length)} flush>
                     <TaskList tasks={g.tasks} showWorkspace={showWorkspace} />
@@ -171,11 +186,7 @@ export default function TodayScreen() {
           <WorkspaceSwitch />
           {errorLine}
 
-          {focusTask ? (
-            <FocusCard key={focusTask.id} task={focusTask} />
-          ) : (
-            <EmptyToday hasTasks={tasks.length > 0} filter={filter} />
-          )}
+          {focusTask ? <FocusCard key={focusTask.id} task={focusTask} /> : noFocus}
 
           {otherPriorities.length > 0 && (
             <Section title={otherOverdue > 0 ? `Priorités · ${otherOverdue} en retard` : 'Priorités'}>
@@ -387,5 +398,6 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 52 },
   emptyFocus: { borderRadius: radius.xl, borderWidth: 1, borderStyle: 'dashed', padding: space.lg, gap: space.xs },
   narrowColumn: { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', gap: space.xl },
+  errorBox: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.lg, borderWidth: 1, padding: space.md },
   empty: { paddingHorizontal: space.lg, paddingVertical: space.xl, gap: space.xs },
 });

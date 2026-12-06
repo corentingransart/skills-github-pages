@@ -11,8 +11,8 @@ import { ScopeGlow } from '@/features/data/ScopeGlow';
 import { WorkspaceSwitch } from '@/features/data/WorkspaceSwitch';
 import { todayIso } from '@/features/objectives/ObjectiveRow';
 import { computePace } from '@/features/objectives/pace';
-import { bestSlot, deadlineTone, weeklyAverage } from '@/features/summary/insights';
-import { SUMMARY_MIN_DONE, useSummary } from '@/features/summary/useSummary';
+import { bestSlot, deadlineTone, learnedFacts, weeklyAverage } from '@/features/summary/insights';
+import { SUMMARY_MIN_DONE, useLearning, useSummary } from '@/features/summary/useSummary';
 import { formatLongDay, formatWeekLabel, type Period } from '@/lib/dates';
 import { radius, scopeColor, space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
 
@@ -113,6 +113,8 @@ export default function ResumeScreen() {
               onPress={() => router.navigate('/revue')}
             />
           </View>
+
+          <LearnedCard heatmap={summary.heatmap} weeklyCounts={weeks.map((w) => w.count)} paces={paces} />
         </View>
       )}
     </Screen>
@@ -294,6 +296,50 @@ function SplitCard({ split, period }: { split: Partial<Record<Workspace, number>
   );
 }
 
+/** La « tirelire » : ce que Fokaly sait de toi, qui s'affine à chaque note et chaque tâche bouclée. */
+function LearnedCard({
+  heatmap,
+  weeklyCounts,
+  paces,
+}: {
+  heatmap: { dow: number; slot: number; count: number }[];
+  weeklyCounts: number[];
+  paces: { o: { title: string; unit: string }; pace: { currentPerWeek: number; neededPerWeek: number | null } }[];
+}) {
+  const { colors } = useTheme();
+  const { filter, timeZone } = useData();
+  const learning = useLearning();
+  if (!learning) return null;
+  const { facts, footer } = learnedFacts({
+    ...learning,
+    heatmap,
+    weeklyCounts,
+    objectives: paces.map(({ o, pace }) => ({ title: o.title, unit: o.unit, currentPerWeek: pace.currentPerWeek, neededPerWeek: pace.neededPerWeek })),
+    allSpaces: filter === 'all',
+    timeZone,
+  });
+  if (facts.length === 0) return null;
+  return (
+    <View style={[styles.learned, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={styles.learnedHead}>
+        <Ionicons name="bulb-outline" size={18} color={colors.textMuted} />
+        <Text style={[type.headline, { color: colors.text }]}>Ce que Fokaly a appris sur toi</Text>
+      </View>
+      {facts.map((f) => (
+        <View key={f.label} style={styles.fact}>
+          <Text variant="caption" tone="subtle">
+            {f.label}
+          </Text>
+          <Text variant="calloutStrong">{f.value}</Text>
+        </View>
+      ))}
+      <Text variant="caption" tone="muted">
+        {footer}
+      </Text>
+    </View>
+  );
+}
+
 function EmptySummary({ done }: { done: number }) {
   const { colors } = useTheme();
   return (
@@ -303,10 +349,12 @@ function EmptySummary({ done }: { done: number }) {
           {done}/{SUMMARY_MIN_DONE}
         </Text>
       </Ring>
-      <Text variant="headline">Encore {SUMMARY_MIN_DONE - done} tâche{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} à terminer</Text>
+      <Text variant="headline" style={styles.center}>
+        Fokaly se cale sur ton rythme
+      </Text>
       <Text tone="muted" style={styles.center}>
-        Tes graphiques apparaissent à partir de {SUMMARY_MIN_DONE} tâches terminées : rythme, échéances tenues, répartition Pro / Perso / Partagé,
-        meilleur moment de la semaine.
+        Encore {SUMMARY_MIN_DONE - done} tâche{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} bouclée{SUMMARY_MIN_DONE - done > 1 ? 's' : ''} et tu verras ici ton
+        rythme, tes échéances tenues, où passe ton énergie (Pro, Perso, Partagé) et ton meilleur moment de la semaine.
       </Text>
       <Pressable accessibilityRole="button" onPress={() => router.navigate('/capture')} hitSlop={8}>
         {({ pressed }) => (
@@ -326,6 +374,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  learned: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.md },
+  learnedHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  fact: { gap: 2 },
   hero: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.md },
   heroBody: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   heroText: { flex: 1, gap: 2 },

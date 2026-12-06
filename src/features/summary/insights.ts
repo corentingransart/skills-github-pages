@@ -50,28 +50,36 @@ export type RecapInput = {
   objectivesBehind: string[];
   objectivesTotal: number;
   lingering: number;
+  /** Fait varier les tournures d'une semaine à l'autre (ex. numéro de semaine). */
+  seed?: number;
 };
 
 /** Récap de la semaine en quelques phrases, sans IA (la version rédigée par l'IA est prévue plus tard). */
+function vary(seed: number, options: string[]): string {
+  return options[Math.abs(seed) % options.length] as string;
+}
+
 export function recapLines(r: RecapInput): string[] {
   const lines: string[] = [];
   const diff = r.done - r.donePrev;
-  if (r.done === 0) lines.push('Aucune tâche terminée cette semaine. Une seule suffit pour relancer la machine.');
-  else if (diff > 0) lines.push(`${r.done} tâches terminées, ${diff} de plus que la semaine dernière. Belle progression.`);
-  else if (diff < 0) lines.push(`${r.done} tâches terminées, ${-diff} de moins que la semaine dernière.`);
-  else lines.push(`${r.done} tâches terminées, autant que la semaine dernière : rythme stable.`);
+  const s = r.seed ?? 0;
+  const t = (n: number) => `${n} tâche${n > 1 ? 's' : ''}`;
+  if (r.done === 0) lines.push(vary(s, ['Semaine sans tâche cochée. Ça arrive : une seule suffit pour reprendre la main.', 'Rien de coché cette semaine. Choisis une seule chose pour lundi, pas dix.']));
+  else if (diff > 0) lines.push(vary(s, [`${t(r.done)} bouclée${r.done > 1 ? 's' : ''}, ${diff} de plus que la semaine dernière. Ta tête s’allège.`, `${t(r.done)} sortie${r.done > 1 ? 's' : ''} de ta tête, ${diff} de plus que la semaine d’avant.`]));
+  else if (diff < 0) lines.push(vary(s, [`${t(r.done)} bouclée${r.done > 1 ? 's' : ''}, ${-diff} de moins que la semaine dernière. Semaine chargée ailleurs ?`, `${t(r.done)} terminée${r.done > 1 ? 's' : ''}, ${-diff} de moins qu’avant. Moins, mais c’est fait.`]));
+  else lines.push(vary(s, [`${t(r.done)} terminée${r.done > 1 ? 's' : ''}, comme la semaine dernière : rythme stable.`, `${t(r.done)} bouclée${r.done > 1 ? 's' : ''}, pile ton rythme habituel.`]));
 
   if (r.deadlines.total > 0) {
     const pct = Math.round((r.deadlines.kept / r.deadlines.total) * 100);
     lines.push(
       pct >= 80
         ? `Échéances tenues à ${pct} % : tu fais ce que tu prévois.`
-        : `Échéances tenues à ${pct} % seulement : prévois moins, ou des dates plus réalistes.`,
+        : `Échéances tenues à ${pct} % : prévois moins, et tu tiendras ce que tu promets.`,
     );
   }
   // Même lecture que la carte « Moment fort » du Résumé (créneau le plus chargé).
   const slot = bestSlot(r.heatmap);
-  if (slot) lines.push(`Ton moment fort : le ${slot.day}, ${slot.range}. Garde-le pour ce qui compte le plus.`);
+  if (slot) lines.push(`Ton moment fort : le ${slot.day}, ${slot.range}. Garde-le pour ce qui compte, sans interruption.`);
   if (r.objectivesTotal > 0) {
     lines.push(
       r.objectivesBehind.length === 0
@@ -79,6 +87,54 @@ export function recapLines(r: RecapInput): string[] {
         : `En retard sur ${r.objectivesBehind.length === 1 ? 'un objectif' : `${r.objectivesBehind.length} objectifs`} : ${r.objectivesBehind.join(', ')}.`,
     );
   }
-  if (r.lingering > 0) lines.push(`${r.lingering} tâche${r.lingering > 1 ? 's traînent' : ' traîne'} depuis longtemps : tranche-les dans la revue.`);
+  if (r.lingering > 0)
+    lines.push(`${r.lingering} tâche${r.lingering > 1 ? 's traînent' : ' traîne'} depuis longtemps. Les faire, les dater ou les lâcher : décide une fois, ta tête sera plus légère.`);
   return lines;
+}
+
+export type LearnInput = {
+  since: string | null;
+  captures: number;
+  done: number;
+  doneBySpace: Partial<Record<'pro' | 'perso' | 'partage', number>>;
+  heatmap: HeatCell[];
+  weeklyCounts: number[];
+  objectives: { title: string; unit: string; currentPerWeek: number; neededPerWeek: number | null }[];
+  /** Vue « Tout » : on peut dire quel espace domine. */
+  allSpaces: boolean;
+  timeZone: string;
+};
+
+const SPACE_LABELS = { pro: 'Pro', perso: 'Perso', partage: 'Partagé' } as const;
+const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString('fr-FR');
+
+/**
+ * « Ce que Fokaly a appris sur toi » : des faits tirés de l'historique, qui s'affinent avec le temps.
+ * Rien d'inventé : un fait n'apparaît que si les données le permettent.
+ */
+export function learnedFacts(r: LearnInput): { facts: { label: string; value: string }[]; footer: string } {
+  const facts: { label: string; value: string }[] = [];
+  const slot = bestSlot(r.heatmap);
+  if (slot) facts.push({ label: 'Ton moment fort', value: `le ${slot.day}, ${slot.range}` });
+  const avg = weeklyAverage(r.weeklyCounts);
+  if (avg > 0) facts.push({ label: 'Ton rythme habituel', value: `≈ ${fmt(avg)} tâche${avg >= 2 ? 's' : ''} par semaine` });
+  if (r.allSpaces && r.done > 0) {
+    const [ws, n] = (Object.entries(r.doneBySpace) as ['pro' | 'perso' | 'partage', number][]).sort((a, b) => b[1] - a[1])[0] ?? ['perso', 0];
+    if (n > 0) facts.push({ label: 'Là où tu avances le plus', value: `${SPACE_LABELS[ws]} · ${Math.round((n / r.done) * 100)} %` });
+  }
+  // Un objectif : celui qui décroche en priorité (c'est là que l'info sert), sinon le premier daté.
+  const tracked = r.objectives.filter((x) => x.neededPerWeek !== null && x.neededPerWeek > 0);
+  const o = tracked.find((x) => x.currentPerWeek < x.neededPerWeek!) ?? tracked[0];
+  if (o) {
+    const need = o.neededPerWeek!;
+    facts.push({
+      label: 'Ton rythme sur un objectif',
+      value: `${o.title} : ${fmt(o.currentPerWeek)} ${o.unit} / sem. ${o.currentPerWeek >= need ? `(${fmt(need)} suffisent)` : `(il en faut ${fmt(need)})`}`,
+    });
+  }
+  const since = r.since
+    ? new Intl.DateTimeFormat('fr-FR', { timeZone: r.timeZone, day: 'numeric', month: 'long' }).format(new Date(r.since))
+    : null;
+  const footer = `Appris de ${r.captures} note${r.captures > 1 ? 's' : ''} et ${r.done} tâche${r.done > 1 ? 's' : ''} bouclée${r.done > 1 ? 's' : ''}${since ? ` depuis le ${since}` : ''}. Plus tu notes, plus c’est précis.`;
+  return { facts, footer };
 }

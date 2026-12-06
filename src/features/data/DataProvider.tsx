@@ -2,6 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useAuth } from '@/features/auth';
+import { completionMessage } from '@/features/feedback/messages';
+import { humanError } from '@/features/feedback/status';
+import { dueBucket, zonedParts } from '@/lib/dates';
 
 import { demoRepo, resetDemo } from './demoRepo';
 import { supabaseRepo } from './supabaseRepo';
@@ -34,6 +37,8 @@ type DataState = {
   createObjective: (input: ObjectiveInput) => Promise<void>;
   updateObjective: (id: string, patch: ObjectivePatch) => Promise<void>;
   reloadCaptures: () => Promise<void>;
+  /** Tâches terminées aujourd'hui sur cet appareil (sert aux encouragements et à « Journée bouclée »). */
+  doneToday: number;
   toast: Toast | null;
   showToast: (message: string, undo?: () => void) => void;
   dismissToast: () => void;
@@ -41,6 +46,12 @@ type DataState = {
 
 const DataContext = createContext<DataState | null>(null);
 const FILTER_KEY = 'fokaly.workspaceFilter';
+const DONE_KEY = 'fokaly.doneToday';
+
+function dayKey(timeZone: string): string {
+  const p = zonedParts(new Date(), timeZone);
+  return `${p.year}-${p.month}-${p.day}`;
+}
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const { session, preview } = useAuth();
@@ -56,6 +67,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const [filter, setFilterState] = useState<WorkspaceFilter>('all');
   const [toast, setToast] = useState<Toast | null>(null);
+  const [done, setDone] = useState<{ day: string; count: number }>({ day: '', count: 0 });
   const pending = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const pendingTasks = useRef(new Map<string, Task>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,6 +79,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    AsyncStorage.getItem(DONE_KEY)
+      .then((v) => v && setDone(JSON.parse(v) as { day: string; count: number }))
+      .catch(() => undefined);
+  }, []);
+
+  const today = dayKey(timeZone);
+  const doneToday = done.day === today ? done.count : 0;
+  const addDone = useCallback(
+    (delta: number) => {
+      setDone((prev) => {
+        const day = dayKey(timeZone);
+        const next = { day, count: Math.max(0, (prev.day === day ? prev.count : 0) + delta) };
+        AsyncStorage.setItem(DONE_KEY, JSON.stringify(next)).catch(() => undefined);
+        return next;
+      });
+    },
+    [timeZone],
+  );
 
   const setFilter = useCallback((f: WorkspaceFilter) => {
     setFilterState(f);
@@ -87,7 +119,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setCaptures(c);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(humanError(e, 'load'));
     } finally {
       setReady(true);
     }
@@ -144,7 +176,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           })
           .catch((e: unknown) => {
             setTasks((prev) => [...prev, task]);
-            setError(e instanceof Error ? e.message : String(e));
+            showToast(`${humanError(e, 'save')} « ${task.title} » est revenue dans ta liste.`);
           });
       }, UNDO_MS);
       pending.current.set(taskId, timer);
@@ -152,7 +184,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // Un seul toast : « Annuler » rend toutes les tâches cochées encore en attente,
       // sinon une tâche cochée juste avant une autre ne pourrait plus être annulée.
       const count = pending.current.size;
-      showToast(count > 1 ? `${count} tâches terminées` : 'Tâche terminée', () => {
+      addDone(1);
+      const message = completionMessage({
+        doneToday: doneToday + 1,
+        overdue: dueBucket(task.due_date, timeZone) === 'overdue',
+        pendingCount: count,
+      });
+      showToast(message, () => {
+        addDone(-pendingTasks.current.size);
         const restored: Task[] = [];
         for (const [id, t] of pendingTasks.current) {
           const pendingTimer = pending.current.get(id);
@@ -165,7 +204,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         dismissToast();
       });
     },
-    [tasks, repo, bump, loadObjectives, showToast, dismissToast],
+    [tasks, repo, bump, loadObjectives, showToast, dismissToast, addDone, doneToday, timeZone],
   );
 
   const updateTask = useCallback(
@@ -237,11 +276,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       createObjective,
       updateObjective,
       reloadCaptures,
+      doneToday,
       toast,
       showToast,
       dismissToast,
     }),
-    [repo, timeZone, ready, error, tasks, objectives, captures, version, filter, setFilter, refresh, addTasks, completeTask, updateTask, deleteTask, createObjective, updateObjective, reloadCaptures, toast, showToast, dismissToast],
+    [repo, timeZone, ready, error, tasks, objectives, captures, version, filter, setFilter, refresh, addTasks, completeTask, updateTask, deleteTask, createObjective, updateObjective, reloadCaptures, doneToday, toast, showToast, dismissToast],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

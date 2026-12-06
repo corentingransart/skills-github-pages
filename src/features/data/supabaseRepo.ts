@@ -2,7 +2,7 @@ import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
 
-import { CaptureError, type CaptureErrorCode, type ParseResult, type Repo, type Summary, type Task } from './types';
+import { CaptureError, type CaptureErrorCode, type ParseResult, type Repo, type Summary, type Task, type Workspace } from './types';
 
 function check<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -76,5 +76,25 @@ export const supabaseRepo: Repo = {
       await supabase.rpc('get_summary', { p_from: from.toISOString(), p_to: to.toISOString(), p_workspace: workspace }),
     );
     return data as unknown as Summary;
+  },
+
+  async learning() {
+    const head = { count: 'exact', head: true } as const;
+    const doneIn = (ws: Workspace) => supabase.from('task_events').select('id', head).eq('type', 'done').eq('workspace', ws);
+    const [profile, captures, pro, perso, partage] = await Promise.all([
+      supabase.from('profiles').select('created_at').maybeSingle(),
+      supabase.from('raw_captures').select('id', head),
+      doneIn('pro'),
+      doneIn('perso'),
+      doneIn('partage'),
+    ]);
+    for (const r of [profile, captures, pro, perso, partage]) if (r.error) throw new Error(r.error.message);
+    const doneBySpace = { pro: pro.count ?? 0, perso: perso.count ?? 0, partage: partage.count ?? 0 };
+    return {
+      since: (profile.data as { created_at?: string } | null)?.created_at ?? null,
+      captures: captures.count ?? 0,
+      done: doneBySpace.pro + doneBySpace.perso + doneBySpace.partage,
+      doneBySpace,
+    };
   },
 };

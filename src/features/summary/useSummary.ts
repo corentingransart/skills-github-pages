@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { lastWeeks, periodRange, type Period, type PeriodRange } from '@/lib/dates';
 
 import { useData } from '../data/DataProvider';
-import type { Summary, Workspace } from '../data/types';
+import type { Learning, Summary, Workspace } from '../data/types';
 
 /** En dessous, l'écran Résumé montre un état vide plutôt que des graphiques creux (CLAUDE.md, section 10). */
 export const SUMMARY_MIN_DONE = 5;
@@ -53,4 +53,22 @@ export function useSummary(period: Period, workspace: Workspace | null): Summary
   const recentDone = weeks.reduce((n, w) => n + w.count, 0);
 
   return { summary, range, weeks, recentDone, loading, error };
+}
+
+/** Ce que Fokaly a accumulé (captures, tâches bouclées, ancienneté). Rechargé quand les tâches changent. */
+export function useLearning(): Learning | null {
+  const { repo, version, ready } = useData();
+  const [learning, setLearning] = useState<Learning | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    repo
+      .learning()
+      .then((l) => alive && setLearning(l))
+      .catch(() => undefined); // Carte facultative : sans elle, le Résumé reste complet.
+    return () => {
+      alive = false;
+    };
+  }, [repo, version, ready]);
+  return learning;
 }

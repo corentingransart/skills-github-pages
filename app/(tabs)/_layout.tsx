@@ -74,7 +74,7 @@ export default function TabsLayout() {
                 elevation: 8,
                 ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' } as object) : null),
               },
-          tabBarItemStyle: { borderRadius: radius.pill, marginVertical: 6, marginHorizontal: 2 },
+          tabBarItemStyle: { borderRadius: radius.pill, overflow: 'hidden', marginVertical: 6, marginHorizontal: 2 },
           tabBarActiveBackgroundColor: scopeSoft(colors, filter),
           tabBarLabelStyle: { fontSize: 11, fontFamily: fonts.medium },
         }}

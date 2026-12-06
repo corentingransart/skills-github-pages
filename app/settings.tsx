@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Badge, Button, Card, Screen, Text } from '@/components/ui';
 import { authErrorMessage, signOut, useAuth } from '@/features/auth';
@@ -111,25 +111,30 @@ function NotificationsCard() {
     );
   }
   return (
-    <Card title="Notifications">
+    <Card title="Notifications" subtitle="Deux rendez-vous au maximum. Aucune relance si tu n’ouvres pas l’app.">
       <ToggleRow
         label="Récap de la semaine"
-        hint="Dimanche à 18:00 : ton bilan et ce qui traîne."
+        hint="Dimanche 18:00. Pour finir la semaine la tête vide : ce qui est bouclé, ce que tu peux lâcher."
         value={prefs.weeklyRecap}
         onChange={() => void toggle('weeklyRecap')}
         tint={colors.accent}
       />
       <ToggleRow
         label="Rappel du matin"
-        hint="8:30 : la tâche à faire en premier."
+        hint="8:30. La tâche par laquelle commencer : plus rien à choisir au réveil."
         value={prefs.morning}
         onChange={() => void toggle('morning')}
         tint={colors.accent}
       />
       {denied && (
-        <Text variant="caption" tone="danger">
-          Notifications refusées. Active-les dans Réglages iPhone › Fokaly › Notifications.
-        </Text>
+        <View style={styles.denied}>
+          <Text variant="caption" tone="danger">
+            Ton iPhone bloque les notifications de Fokaly. Tu peux les réactiver dans Réglages › Fokaly › Notifications.
+          </Text>
+          <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} hitSlop={8}>
+            <Text variant="calloutStrong">Ouvrir les Réglages</Text>
+          </Pressable>
+        </View>
       )}
     </Card>
   );
@@ -168,4 +173,5 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   center: { textAlign: 'center' },
   flex: { flex: 1 },
+  denied: { gap: space.xs },
 });

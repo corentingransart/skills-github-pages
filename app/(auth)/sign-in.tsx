@@ -15,7 +15,7 @@ import {
   useAuth,
 } from '@/features/auth';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { brand, radius, space, useTheme } from '@/theme';
+import { brand, radius, space, useTheme, workspaceColor } from '@/theme';
 
 type Step = 'email' | 'sent';
 
@@ -68,7 +68,7 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen edges={['top', 'bottom']}>
         <View style={styles.hero}>
-          <FokalyMark size={72} />
+          <FokalyMark size={56} />
           <Text variant="display" style={styles.center} accessibilityLabel="Fokaly">
             {brand.wordmark}
             <Text variant="display" style={{ color: colors.accent }}>
@@ -79,6 +79,8 @@ export default function SignInScreen() {
             Tu notes en vrac, l’app te montre où tu en es, en chiffres.
           </Text>
         </View>
+
+        {step === 'email' && <CaptureExample />}
 
         {!isSupabaseConfigured && (
           <Card style={{ backgroundColor: colors.neutralSoft, borderColor: 'transparent' }}>
@@ -147,7 +149,7 @@ export default function SignInScreen() {
               </Text>
               <Text tone="muted" style={styles.center}>
                 Un lien de connexion est parti à <Text variant="bodyStrong">{email.trim()}</Text>. Ouvre-le sur cet
-                appareil{Platform.OS === 'web' ? ', dans ce navigateur' : ''} : tu seras connecté automatiquement.
+                appareil{Platform.OS === 'web' ? ', dans ce navigateur' : ''} : la connexion se fait toute seule.
               </Text>
               <Text variant="caption" tone="subtle" style={styles.center}>
                 Rien reçu ? Regarde dans les spams.
@@ -178,6 +180,12 @@ export default function SignInScreen() {
             </Text>
           )}
 
+          {step === 'email' && (
+            <Text variant="caption" tone="subtle" style={styles.center}>
+              Pas de mot de passe à retenir. Tes tâches sont stockées en Europe (Paris).
+            </Text>
+          )}
+
           {canUsePreview && (
             <Button label="Explorer sans compte (aperçu dev)" variant="ghost" size="md" onPress={enterPreview} />
           )}
@@ -188,9 +196,55 @@ export default function SignInScreen() {
   );
 }
 
+/** Ce que tu obtiens, avant de créer un compte : une vraie note en vrac et ce que Fokaly en fait. */
+const EXAMPLE = {
+  note: 'dentiste lundi 14h, payer l’urssaf avant le 15, relancer Paul pour le devis',
+  tasks: [
+    { title: 'Aller chez le dentiste', when: 'Lun. 14:00', ws: 'perso' },
+    { title: 'Payer l’URSSAF', when: 'Avant le 15', ws: 'pro' },
+    { title: 'Relancer Paul pour le devis', when: 'Sans date', ws: 'pro' },
+  ],
+} as const;
+
+function CaptureExample() {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.example, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityLabel="Exemple de capture">
+      <Text variant="caption" tone="subtle">
+        Tu écris (ou dictes) :
+      </Text>
+      <Text variant="callout" style={styles.exampleNote}>
+        « {EXAMPLE.note} »
+      </Text>
+      <View style={styles.exampleArrow}>
+        <Ionicons name="sparkles" size={13} color={colors.textMuted} />
+        <Text variant="caption" tone="subtle">
+          Fokaly en fait, en quelques secondes :
+        </Text>
+      </View>
+      {EXAMPLE.tasks.map((t) => (
+        <View key={t.title} style={styles.exampleRow}>
+          <View style={[styles.exampleDot, { backgroundColor: workspaceColor(colors, t.ws) }]} />
+          <Text variant="callout" style={styles.flex} numberOfLines={1}>
+            {t.title}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {t.when}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { alignItems: 'center', gap: space.md, paddingTop: space.xxxl, paddingBottom: space.xl },
+  example: { gap: space.xs + 2, width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.md, marginBottom: space.lg },
+  exampleNote: { fontStyle: 'italic' },
+  exampleArrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  exampleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  exampleDot: { width: 8, height: 8, borderRadius: 4 },
+  hero: { alignItems: 'center', gap: space.sm, paddingTop: space.xl, paddingBottom: space.lg },
   promise: { maxWidth: 320 },
   center: { textAlign: 'center' },
   form: { gap: space.md, width: '100%', maxWidth: 420, alignSelf: 'center' },

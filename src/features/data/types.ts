@@ -59,6 +59,15 @@ export type Summary = {
   top_postponed: { id: string; title: string; workspace: Workspace; postpone_count: number }[];
 };
 
+/** Ce que Fokaly a accumulé sur la personne (la « tirelire » : ça prend de la valeur avec le temps). */
+export type Learning = {
+  /** Date de création du compte (ISO). */
+  since: string | null;
+  captures: number;
+  done: number;
+  doneBySpace: Partial<Record<Workspace, number>>;
+};
+
 /** Accès aux données : Supabase en vrai, mémoire en mode aperçu (démo sans compte). */
 export interface Repo {
   readonly kind: 'supabase' | 'demo';
@@ -73,4 +82,5 @@ export interface Repo {
   listCaptures(limit: number): Promise<Capture[]>;
   parseCapture(text: string): Promise<ParseResult>;
   getSummary(from: Date, to: Date, workspace: Workspace | null): Promise<Summary>;
+  learning(): Promise<Learning>;
 }

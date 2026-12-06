@@ -6,6 +6,7 @@ import { Chip, Screen, Section, Separator, Text } from '@/components/ui';
 import { filterByWorkspace, useData } from '@/features/data/DataProvider';
 import type { Task } from '@/features/data/types';
 import { formatDue, quickDateOptions } from '@/lib/dates';
+import { humanError } from '@/features/feedback/status';
 import { space, useTheme, workspaceLabels } from '@/theme';
 
 /** Seuil de la revue hebdo (CLAUDE.md, section 10). */
@@ -46,8 +47,8 @@ function StuckRow({ task }: { task: Task }) {
     try {
       await action();
       showToast(message);
-    } catch {
-      showToast('Action impossible, réessaie');
+    } catch (e) {
+      showToast(humanError(e, 'save'));
     }
   }
 

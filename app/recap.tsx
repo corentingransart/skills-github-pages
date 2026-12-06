@@ -37,6 +37,7 @@ export default function RecapScreen() {
         objectivesBehind: behind,
         objectivesTotal: visibleObjectives.length,
         lingering,
+        seed: Math.floor(Date.now() / 604_800_000),
       })
     : [];
 

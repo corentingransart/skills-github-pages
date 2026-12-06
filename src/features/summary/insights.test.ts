@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { bestDay, bestSlot, deadlineTone, recapLines, weeklyAverage } from './insights.ts';
+import { bestDay, bestSlot, deadlineTone, learnedFacts, recapLines, weeklyAverage } from './insights.ts';
 
 test('bestSlot ignore la nuit et renvoie le créneau le plus chargé', () => {
   assert.equal(bestSlot([]), null);
@@ -44,4 +44,26 @@ test('recapLines compare à la semaine dernière et cite les objectifs en retard
   assert.match(lines[2]!, /mercredi, 9 h – 12 h/);
   assert.match(lines[3]!, /Courir 100 km/);
   assert.match(lines[4]!, /1 tâche traîne/);
+});
+
+test('learnedFacts ne cite que ce que les données permettent', () => {
+  const empty = learnedFacts({
+    since: null, captures: 0, done: 0, doneBySpace: {}, heatmap: [], weeklyCounts: [0, 0], objectives: [], allSpaces: true, timeZone: 'Europe/Paris',
+  });
+  assert.equal(empty.facts.length, 0);
+  const r = learnedFacts({
+    since: '2026-11-02T10:00:00Z',
+    captures: 12,
+    done: 20,
+    doneBySpace: { pro: 13, perso: 7 },
+    heatmap: [{ dow: 2, slot: 3, count: 6 }],
+    weeklyCounts: [4, 6, 5, 2],
+    objectives: [{ title: 'Prospection', unit: 'rdv', currentPerWeek: 2, neededPerWeek: 3.5 }],
+    allSpaces: true,
+    timeZone: 'Europe/Paris',
+  });
+  assert.deepEqual(r.facts.map((f) => f.label), ['Ton moment fort', 'Ton rythme habituel', 'Là où tu avances le plus', 'Ton rythme sur un objectif']);
+  assert.equal(r.facts[2]!.value, 'Pro · 65 %');
+  assert.equal(r.facts[3]!.value, 'Prospection : 2 rdv / sem. (il en faut 3,5)');
+  assert.match(r.footer, /12 notes et 20 tâches bouclées depuis le 2 novembre/);
 });
