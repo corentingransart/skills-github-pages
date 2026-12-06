@@ -3,6 +3,8 @@
 Ce guide te permet de lancer Fokaly dans ton navigateur sur n'importe quel PC Windows, même neuf.
 Compte environ 15 minutes la première fois, puis 1 minute les fois suivantes.
 
+**Pour installer Fokaly sur ton iPhone** : fais d'abord les étapes 0 à 4 ci-dessous, puis suis `docs/TESTER-SUR-IPHONE.md`.
+
 **Règle d'or :** copie-colle les commandes **une par une**, appuie sur Entrée, et attends que la ligne suivante te rende la main avant de passer à la suite.
 
 ---
