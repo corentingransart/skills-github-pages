@@ -106,7 +106,7 @@ export function useCaptureFlow() {
       setFallback(null);
       setError(null);
       successFeedback();
-      showToast('Tâche créée, sans date. Tu la retrouves dans « Toutes les tâches » pour la dater.');
+      showToast('Tâche créée, sans date. Elle t’attend dans « À faire, sans date » du Planning.');
       return true;
     } catch (e) {
       setError(humanError(e, 'save'));

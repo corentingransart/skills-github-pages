@@ -18,7 +18,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 export const TAB_BAR_HEIGHT = 64;
 
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
-  { name: 'index', title: 'Aujourd’hui', icon: 'today-outline', iconActive: 'today' },
+  { name: 'index', title: 'Planning', icon: 'calendar-outline', iconActive: 'calendar' },
   { name: 'resume', title: 'Résumé', icon: 'stats-chart-outline', iconActive: 'stats-chart' },
 ];
 

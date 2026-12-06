@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { contentMaxWidth, space, useTheme } from '@/theme';
 
+import { KeyboardDoneButton } from './KeyboardDoneButton';
 import { Text } from './Text';
 
 export type ScreenProps = {
@@ -18,11 +19,13 @@ export type ScreenProps = {
   overlay?: ReactNode;
   /** Décor derrière le contenu (halo de la couleur de l'espace). */
   backdrop?: ReactNode;
+  /** Bouton « OK » au-dessus du clavier (à couper si l'écran est déjà dans un KeyboardAvoidingView). */
+  keyboardDone?: boolean;
   children: ReactNode;
 };
 
 /** Conteneur d'écran : fond, zones sûres, largeur max centrée sur grand écran. */
-export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, edges = ['top'], overlay, backdrop, children }: ScreenProps) {
+export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, edges = ['top'], overlay, backdrop, keyboardDone = true, children }: ScreenProps) {
   const { colors } = useTheme();
   // Grand écran : colonne plus large et marges d'application de bureau (la barre latérale occupe la gauche).
   const wide = useWindowDimensions().width >= 1024;
@@ -53,13 +56,17 @@ export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, e
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.background }]}>
       {backdrop}
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.scroll, wide && styles.scrollWide]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.scroll, wide && styles.scrollWide]} keyboardShouldPersistTaps="handled"
+          // Faire glisser l'écran ferme le clavier (iPhone : il suit le doigt).
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        >
           {body}
         </ScrollView>
       ) : (
         <View style={[styles.scroll, styles.fill]}>{body}</View>
       )}
       {overlay}
+      {keyboardDone && <KeyboardDoneButton />}
     </SafeAreaView>
   );
 }

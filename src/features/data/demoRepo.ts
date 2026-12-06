@@ -6,6 +6,7 @@ import { startOfDay, zonedParts, zonedTime } from '@/lib/dates';
 
 import type { Capture, Objective, ProposedTask, Repo, Summary, Task, TaskPatch, Workspace } from './types';
 import { CaptureError } from './types';
+import { noteMatches } from '../capture/search';
 
 const TZ = 'Europe/Paris';
 const DAY = 86_400_000;
@@ -135,6 +136,13 @@ function seed() {
       processed_at: at(-2, 21).toISOString(),
       created_at: at(-2, 21).toISOString(),
     },
+    {
+      id: id('c'),
+      user_id: USER,
+      content_text: 'Liste des PC du bureau\nPC accueil : 100034\nPC compta : 1000045\nPortable de prêt : 1000102',
+      processed_at: at(-4, 10).toISOString(),
+      created_at: at(-4, 10).toISOString(),
+    },
   ];
 
   return { objectives, tasks: [...tasks, ...done], events, captures };
@@ -245,6 +253,10 @@ export const demoRepo: Repo = {
 
   async listCaptures(limit) {
     return [...db.captures].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit);
+  },
+
+  async searchCaptures(query) {
+    return [...db.captures].filter((c) => noteMatches(c.content_text, query)).sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
 
   async parseCapture(text) {

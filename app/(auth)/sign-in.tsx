@@ -66,7 +66,7 @@ export default function SignInScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen edges={['top', 'bottom']}>
+      <Screen edges={['top', 'bottom']} keyboardDone={false}>
         <View style={styles.hero}>
           <FokalyMark size={56} />
           <Text variant="display" style={styles.center} accessibilityLabel="Fokaly">

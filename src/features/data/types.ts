@@ -80,6 +80,8 @@ export interface Repo {
   createObjective(input: ObjectiveInput): Promise<void>;
   updateObjective(id: string, patch: ObjectivePatch): Promise<void>;
   listCaptures(limit: number): Promise<Capture[]>;
+  /** Notes dont le texte contient la recherche (toutes, pas seulement les récentes). */
+  searchCaptures(query: string): Promise<Capture[]>;
   parseCapture(text: string): Promise<ParseResult>;
   getSummary(from: Date, to: Date, workspace: Workspace | null): Promise<Summary>;
   learning(): Promise<Learning>;

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,6 +18,8 @@ import { ObjectiveTile } from '@/features/objectives/ObjectiveTile';
 import { computePace } from '@/features/objectives/pace';
 import { useSummary } from '@/features/summary/useSummary';
 import { DayDoneCard } from '@/features/tasks/DayDoneCard';
+import { DayTimeline, UndatedList, WeekStrip } from '@/features/tasks/PlanningParts';
+import { countByDay, localDay, tasksOfDay, undatedTasks, weekDays } from '@/features/tasks/planning';
 import { groupByDue, isUrgent, todayPriorities } from '@/features/tasks/sort';
 import { FocusCard } from '@/features/tasks/FocusCard';
 import { TaskRow } from '@/features/tasks/TaskRow';
@@ -51,6 +53,19 @@ export default function TodayScreen() {
   const overdue = visible.filter((t) => dueBucket(t.due_date, timeZone) === 'overdue').length;
   const showWorkspace = filter === 'all';
 
+  // Planning (téléphone) : semaine affichée et jour sélectionné (aujourd'hui par défaut).
+  const todayKey = localDay(new Date(), timeZone);
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(todayKey);
+  const week = useMemo(() => weekDays(new Date(), timeZone, weekOffset), [timeZone, weekOffset]);
+  const counts = useMemo(() => countByDay(visible, timeZone), [visible, timeZone]);
+  function shiftWeek(delta: number) {
+    const next = weekOffset + delta;
+    setWeekOffset(next);
+    const days = weekDays(new Date(), timeZone, next);
+    setSelectedDay(days.find((d) => d.isToday)?.iso ?? days[0]!.iso);
+  }
+
   const header = (
     <View style={styles.header}>
       <View style={styles.headerText}>
@@ -59,7 +74,7 @@ export default function TodayScreen() {
           {filter !== 'all' ? ` · ${workspaceLabels[filter]}` : ''}
         </Text>
         <Text style={[wide ? type.pageTitle : type.display, { color: colors.text }]} accessibilityRole="header">
-          Aujourd’hui
+          Planning
         </Text>
       </View>
       {wide ? (
@@ -173,12 +188,18 @@ export default function TodayScreen() {
     );
   }
 
-  // Téléphone : l'essentiel seulement. LA tâche du moment en relief, les autres priorités, les objectifs.
-  // Le reste (cette semaine, plus tard, sans date) est à un geste, dans « Toutes les tâches ».
-  const [focusTask, ...otherPriorities] = priorities;
-  const later = visible.length - priorities.length;
-  const otherOverdue = otherPriorities.filter((t) => dueBucket(t.due_date, timeZone) === 'overdue').length;
+  // Téléphone : le planning. LA tâche du moment en tête (point ambre), la semaine, la frise du jour choisi,
+  // puis la to-do sans date, qu'on coche ou qu'on planifie d'un geste.
+  const focusTask = priorities[0];
+  const withoutFocus = focusTask ? visible.filter((t) => t.id !== focusTask.id) : visible;
+  const isToday = selectedDay === todayKey;
+  const overdueTasks = isToday ? withoutFocus.filter((t) => dueBucket(t.due_date, timeZone) === 'overdue') : [];
+  const dayTasks = tasksOfDay(withoutFocus, selectedDay, timeZone);
+  const undated = undatedTasks(withoutFocus);
+  const selected = week.find((d) => d.iso === selectedDay);
+  const dayTitle = isToday ? 'Aujourd’hui' : selected ? capitalize(formatLongDay(selected.date, timeZone)) : 'Ce jour-là';
   const stuck = visible.filter((t) => t.postpone_count >= 3).length;
+  const UNDATED_MAX = 8;
   return (
     <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.background }]}>
       <ScopeGlow />
@@ -188,54 +209,112 @@ export default function TodayScreen() {
           <WorkspaceSwitch />
           {errorLine}
           <FadeSwap swapKey={filter} style={styles.narrowColumn}>
+            {focusTask ? <FocusCard key={focusTask.id} task={focusTask} /> : noFocus}
 
-          {focusTask ? <FocusCard key={focusTask.id} task={focusTask} /> : noFocus}
+            <WeekStrip
+              days={week}
+              selected={selectedDay}
+              counts={counts}
+              tint={scopeColor(colors, filter)}
+              onSelect={setSelectedDay}
+              onShift={shiftWeek}
+              title={weekTitle(weekOffset, week[0]!.date, timeZone)}
+            />
 
-          {otherPriorities.length > 0 && (
-            <Section title={otherOverdue > 0 ? `Priorités · ${otherOverdue} en retard` : 'Priorités'}>
-              <TaskList tasks={otherPriorities} showWorkspace={showWorkspace} dense={false} />
-            </Section>
-          )}
+            {overdueTasks.length > 0 && (
+              <Section title={`En retard · ${overdueTasks.length}`}>
+                <TaskList tasks={overdueTasks} showWorkspace={showWorkspace} dense={false} />
+              </Section>
+            )}
 
-          <View style={styles.block}>
-            <View style={styles.blockHead}>
-              <Text variant="label" tone="subtle">
-                Objectifs
-              </Text>
-              <Pressable accessibilityRole="button" onPress={() => router.push('/objective/new')} hitSlop={8}>
-                <Text variant="calloutStrong" tone="muted">
-                  + Objectif
-                </Text>
-              </Pressable>
-            </View>
-            {visibleObjectives.length === 0 ? (
-              <EmptyLine
-                title="Aucun objectif"
-                text="Un chiffre et une échéance (ex. 20 rendez-vous prospects d’ici fin janvier) : tu sais chaque jour si tu tiens le rythme."
+            <Section title={dayTitle}>
+              <DayTimeline
+                tasks={dayTasks}
+                showWorkspace={showWorkspace}
+                emptyText={
+                  isToday
+                    ? focusTask && dueBucket(focusTask.due_date, timeZone) === 'today'
+                      ? 'Rien d’autre de calé aujourd’hui.'
+                      : 'Rien de calé à une heure précise aujourd’hui.'
+                    : 'Rien de prévu ce jour-là. « Planifier » sur une tâche sans date la place au premier créneau libre.'
+                }
               />
-            ) : (
-              <View style={styles.tiles}>
-                {visibleObjectives.map((o) => (
-                  <ObjectiveTile key={o.id} objective={o} timeZone={timeZone} />
-                ))}
-              </View>
-            )}
-          </View>
+            </Section>
 
-          <View style={[styles.links, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-            <LinkRow icon="list-outline" label="Toutes les tâches" count={later > 0 ? `${later} de plus` : undefined} onPress={() => router.navigate('/taches')} />
-            {stuck > 0 && (
-              <>
-                <Separator inset={space.lg} />
-                <LinkRow icon="file-tray-outline" label="À trancher (repoussées 3×)" count={String(stuck)} danger onPress={() => router.navigate('/revue')} />
-              </>
-            )}
-          </View>
+            <View style={styles.block}>
+              <View style={styles.blockHead}>
+                <Text variant="label" tone="subtle">
+                  {undated.length > 0 ? `À faire, sans date · ${undated.length}` : 'À faire, sans date'}
+                </Text>
+                {undated.length > UNDATED_MAX && (
+                  <Pressable accessibilityRole="button" onPress={() => router.navigate('/taches')} hitSlop={8}>
+                    <Text variant="calloutStrong" tone="muted">
+                      Tout voir
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+              {undated.length === 0 ? (
+                <EmptyLine
+                  title="Rien en vrac"
+                  text="Une chose à faire sans date précise (« acheter des ampoules ») atterrit ici. Tu la coches quand c’est fait, ou tu la planifies d’un geste."
+                />
+              ) : (
+                <UndatedList tasks={undated} showWorkspace={showWorkspace} max={UNDATED_MAX} />
+              )}
+            </View>
+
+            <View style={styles.block}>
+              <View style={styles.blockHead}>
+                <Text variant="label" tone="subtle">
+                  Objectifs
+                </Text>
+                <Pressable accessibilityRole="button" onPress={() => router.push('/objective/new')} hitSlop={8}>
+                  <Text variant="calloutStrong" tone="muted">
+                    + Objectif
+                  </Text>
+                </Pressable>
+              </View>
+              {visibleObjectives.length === 0 ? (
+                <EmptyLine
+                  title="Aucun objectif"
+                  text="Un chiffre et une échéance (ex. 20 rendez-vous prospects d’ici fin janvier) : tu sais chaque jour si tu tiens le rythme."
+                />
+              ) : (
+                <View style={styles.tiles}>
+                  {visibleObjectives.map((o) => (
+                    <ObjectiveTile key={o.id} objective={o} timeZone={timeZone} />
+                  ))}
+                </View>
+              )}
+            </View>
+
+            <View style={[styles.links, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+              <LinkRow icon="list-outline" label="Toutes les tâches" count={visible.length > 0 ? String(visible.length) : undefined} onPress={() => router.navigate('/taches')} />
+              {stuck > 0 && (
+                <>
+                  <Separator inset={space.lg} />
+                  <LinkRow icon="file-tray-outline" label="À trancher (repoussées 3×)" count={String(stuck)} danger onPress={() => router.navigate('/revue')} />
+                </>
+              )}
+            </View>
           </FadeSwap>
         </View>
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function weekTitle(offset: number, monday: Date, timeZone: string): string {
+  if (offset === 0) return 'Cette semaine';
+  if (offset === 1) return 'Semaine prochaine';
+  if (offset === -1) return 'Semaine dernière';
+  const d = new Intl.DateTimeFormat('fr-FR', { timeZone, day: 'numeric', month: 'long' }).format(monday);
+  return `Semaine du ${d}`;
 }
 
 function EmptyToday({ hasTasks, filter }: { hasTasks: boolean; filter: WorkspaceFilter }) {

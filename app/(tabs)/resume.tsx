@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { MiniBars, Ring, withAlpha } from '@/components/charts';
@@ -13,7 +13,8 @@ import { todayIso } from '@/features/objectives/ObjectiveRow';
 import { computePace } from '@/features/objectives/pace';
 import { bestSlot, deadlineTone, learnedFacts, weeklyAverage } from '@/features/summary/insights';
 import { SUMMARY_MIN_DONE, useLearning, useSummary } from '@/features/summary/useSummary';
-import { formatLongDay, formatWeekLabel, type Period } from '@/lib/dates';
+import type { Task } from '@/features/data/types';
+import { dueBucket, formatLongDay, formatWeekLabel, type Period } from '@/lib/dates';
 import { radius, scopeColor, space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
 
 const PERIODS: readonly { value: Period; label: string }[] = [
@@ -42,7 +43,10 @@ export default function ResumeScreen() {
   const today = todayIso(timeZone);
   const paces = visibleObjectives.map((o) => ({ o, pace: computePace(o, today) }));
   const behind = paces.filter((p) => p.pace.status === 'behind');
-  const lingering = filterByWorkspace(tasks, filter).filter((t) => t.postpone_count >= 3);
+  const openTasks = filterByWorkspace(tasks, filter);
+  const lingering = openTasks.filter((t) => t.postpone_count >= 3);
+  // Ce qui est capturé mais pas encore fait : sans cette carte, une tâche ajoutée semble « disparaître » du Résumé.
+  const openCard = <OpenCard tasks={openTasks} timeZone={timeZone} scope={filter} />;
 
   return (
     <Screen
@@ -74,8 +78,9 @@ export default function ResumeScreen() {
           label={range.label}
           versus={range.previousLabel}
           scope={filter}
-          open={filterByWorkspace(tasks, filter).length}
+          open={openTasks.length}
           loading={loading}
+          openCard={openCard}
         />
       ) : (
         <View style={[styles.blocks, loading && { opacity: 0.6 }]}>
@@ -87,6 +92,8 @@ export default function ResumeScreen() {
             split={summary.split}
             scope={filter}
           />
+
+          {openCard}
 
           {period === 'week' && <RecapCard />}
 
@@ -364,6 +371,7 @@ function EmptySummary({
   scope,
   open,
   loading,
+  openCard,
 }: {
   done: number;
   periodDone: number;
@@ -373,6 +381,7 @@ function EmptySummary({
   scope: Workspace | 'all';
   open: number;
   loading: boolean;
+  openCard: ReactNode;
 }) {
   const { colors } = useTheme();
   const tint = scopeColor(colors, scope);
@@ -391,6 +400,7 @@ function EmptySummary({
         vs {prevDone} {versus} · {open} tâche{open > 1 ? 's' : ''} ouverte{open > 1 ? 's' : ''} {where}
       </Text>
     </View>
+    {openCard}
     <View style={[styles.empty, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Ring progress={done / SUMMARY_MIN_DONE} color={tint} trackColor={withAlpha(tint, 0.16)} size={96} stroke={12}>
         <Text variant="headline">
@@ -416,7 +426,71 @@ function EmptySummary({
   );
 }
 
+/** Tâches ouvertes de l'espace : en retard, cette semaine, plus tard, sans date. Toucher ouvre la liste complète. */
+function OpenCard({ tasks, timeZone, scope }: { tasks: Task[]; timeZone: string; scope: Workspace | 'all' }) {
+  const { colors } = useTheme();
+  const counts = { overdue: 0, soon: 0, later: 0, none: 0 };
+  for (const t of tasks) {
+    const b = dueBucket(t.due_date, timeZone);
+    if (b === 'overdue') counts.overdue++;
+    else if (b === 'today' || b === 'tomorrow' || b === 'week') counts.soon++;
+    else if (b === 'later') counts.later++;
+    else counts.none++;
+  }
+  const items: { key: keyof typeof counts; label: string; color: string }[] = [
+    { key: 'overdue', label: 'en retard', color: colors.danger },
+    // Pas d'ambre ici en vue « Tout » : il est déjà sur la carte héro et le récap.
+    { key: 'soon', label: 'cette semaine', color: scope === 'all' ? colors.text : scopeColor(colors, scope) },
+    { key: 'later', label: 'plus tard', color: colors.textMuted },
+    { key: 'none', label: 'sans date', color: colors.textSubtle },
+  ];
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`En cours : ${tasks.length} tâches ouvertes. Voir toutes les tâches.`}
+      onPress={() => router.navigate('/taches')}
+      scale={0.99}
+      style={[styles.open, { backgroundColor: colors.surface, borderColor: colors.border }]}
+    >
+      <View style={styles.openHead}>
+        <Text variant="calloutStrong">En cours</Text>
+        <Text variant="caption" tone="subtle">
+          {tasks.length === 0 ? 'Rien d’ouvert' : `${tasks.length} ouverte${tasks.length > 1 ? 's' : ''}`} ›
+        </Text>
+      </View>
+      {tasks.length === 0 ? (
+        <Text variant="caption" tone="muted">
+          Tout ce que tu captures et qui n’est pas encore fait s’affiche ici. Une fois cochée, une tâche compte dans les chiffres ci-dessus.
+        </Text>
+      ) : (
+        <>
+          <View style={styles.openBar}>
+            {items.map((i) =>
+              counts[i.key] > 0 ? <View key={i.key} style={{ flex: counts[i.key], backgroundColor: i.color, borderRadius: 3 }} /> : null,
+            )}
+          </View>
+          <View style={styles.legend}>
+            {items.map((i) =>
+              counts[i.key] > 0 ? (
+                <View key={i.key} style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: i.color }]} />
+                  <Text variant="caption" tone="muted">
+                    {counts[i.key]} {i.label}
+                  </Text>
+                </View>
+              ) : null,
+            )}
+          </View>
+        </>
+      )}
+    </PressableScale>
+  );
+}
+
 const styles = StyleSheet.create({
+  open: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.md },
+  openHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  openBar: { flexDirection: 'row', height: 8, gap: 2 },
   controls: { gap: space.md },
   loader: { marginTop: space.xxl },
   blocks: { gap: space.md },

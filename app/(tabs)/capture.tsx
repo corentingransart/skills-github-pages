@@ -1,21 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { Fragment, useCallback, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, PressableScale, Screen, Section, Separator, Text } from '@/components/ui';
 import { MAX_CAPTURE_LENGTH } from '@/features/capture/limits';
+import { NotesSection } from '@/features/capture/NotesSection';
 import { ProposalRow } from '@/features/capture/ProposalRow';
 import { useCaptureFlow } from '@/features/capture/useCaptureFlow';
 import { useDictation } from '@/features/capture/useDictation';
 import { ScopeGlow } from '@/features/data/ScopeGlow';
 import { useData } from '@/features/data/DataProvider';
-import type { Capture } from '@/features/data/types';
 import { radius, space, type, useTheme } from '@/theme';
 
 export default function CaptureScreen() {
   const { colors } = useTheme();
-  const { timeZone, objectives, captures } = useData();
+  const { timeZone, objectives } = useData();
   const { text, setText, mode, busy, error, step, canAddAsIs, analyse, addAccepted, addAsIs, setProposals, backToEdit } = useCaptureFlow();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [micHint, setMicHint] = useState(false);
@@ -44,12 +44,12 @@ export default function CaptureScreen() {
     return (
       <Screen
         title={proposals.length === 0 ? 'Aucune tâche' : 'À valider'}
-        subtitle="Rien n’est ajouté sans ton accord. Touche un élément pour le corriger."
+        subtitle="Rien n’est ajouté sans ton accord. L’IA a rangé chaque tâche en Pro, Perso ou Partagé d’après tes mots : touche la pastille de couleur pour changer."
       >
         <Quote text={text} />
         {proposals.length === 0 ? (
           <Text tone="muted">
-            L’IA n’a trouvé aucune action dans cette note (une idée, une info…). Elle reste dans tes notes récentes.
+            L’IA n’a trouvé aucune action dans cette note (une idée, une liste, une info…). Elle est gardée : tu la retrouves avec la recherche « Tes notes », en bas de Capture.
           </Text>
         ) : (
           <Section>
@@ -172,16 +172,7 @@ export default function CaptureScreen() {
         )}
       </View>
 
-      {captures.length > 0 && (
-        <Section title="Notes récentes">
-          {captures.slice(0, 8).map((c, i) => (
-            <Fragment key={c.id}>
-              {i > 0 && <Separator inset={space.lg} />}
-              <CaptureItem capture={c} timeZone={timeZone} onReuse={() => setText(c.content_text)} />
-            </Fragment>
-          ))}
-        </Section>
-      )}
+      <NotesSection onReuse={setText} />
     </Screen>
   );
 }
@@ -198,46 +189,6 @@ function Quote({ text }: { text: string }) {
   );
 }
 
-function CaptureItem({ capture, timeZone, onReuse }: { capture: Capture; timeZone: string; onReuse: () => void }) {
-  const { colors } = useTheme();
-  const [open, setOpen] = useState(false);
-  const when = new Intl.DateTimeFormat('fr-FR', {
-    timeZone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(capture.created_at));
-  return (
-    <View style={styles.item}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((v) => !v)}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-      >
-        <Text variant="callout" numberOfLines={open ? undefined : 2}>
-          {capture.content_text}
-        </Text>
-      </Pressable>
-      <View style={styles.itemMeta}>
-        <Text variant="caption" tone="subtle">
-          {when.charAt(0).toUpperCase() + when.slice(1)}
-          {capture.processed_at ? '' : ' · pas encore analysée'}
-        </Text>
-        {open && (
-          <Pressable accessibilityRole="button" onPress={onReuse} hitSlop={8}>
-            <Text variant="caption" style={{ color: colors.text, fontWeight: '600' }}>
-              Reprendre dans l’éditeur
-            </Text>
-          </Pressable>
-        )}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   editor: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.md },
   input: { minHeight: 168, padding: 0, fontSize: 17, lineHeight: 26 },
@@ -250,6 +201,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   errorBox: { gap: space.sm },
   quote: { borderLeftWidth: 2, paddingLeft: space.md },
-  item: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.xs },
-  itemMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
 });

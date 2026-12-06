@@ -2,6 +2,8 @@ import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
 
+import { likePattern } from '../capture/search';
+
 import { CaptureError, type CaptureErrorCode, type ParseResult, type Repo, type Summary, type Task, type Workspace } from './types';
 
 function check<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -57,6 +59,12 @@ export const supabaseRepo: Repo = {
 
   async listCaptures(limit) {
     return check(await supabase.from('raw_captures').select('*').order('created_at', { ascending: false }).limit(limit));
+  },
+
+  async searchCaptures(query) {
+    return check(
+      await supabase.from('raw_captures').select('*').ilike('content_text', likePattern(query)).order('created_at', { ascending: false }).limit(30),
+    );
   },
 
   async parseCapture(text) {

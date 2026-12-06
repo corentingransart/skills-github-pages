@@ -18,3 +18,4 @@ export { AnimatedNumber } from './AnimatedNumber';
 export { MetricCard, type MetricCardProps } from './MetricCard';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
 export { FadeSwap } from './FadeSwap';
+export { KeyboardDoneButton } from './KeyboardDoneButton';

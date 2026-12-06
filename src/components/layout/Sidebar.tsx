@@ -13,7 +13,7 @@ import { radius, scopeColor, scopeSoft, space, type, useTheme } from '@/theme';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export const NAV: { href: Href; path: string; label: string; icon: IconName; iconActive: IconName }[] = [
-  { href: '/', path: '/', label: 'Aujourd’hui', icon: 'today-outline', iconActive: 'today' },
+  { href: '/', path: '/', label: 'Planning', icon: 'calendar-outline', iconActive: 'calendar' },
   { href: '/capture', path: '/capture', label: 'Capture', icon: 'create-outline', iconActive: 'create' },
   { href: '/resume', path: '/resume', label: 'Résumé', icon: 'stats-chart-outline', iconActive: 'stats-chart' },
   { href: '/taches', path: '/taches', label: 'Toutes les tâches', icon: 'list-outline', iconActive: 'list' },

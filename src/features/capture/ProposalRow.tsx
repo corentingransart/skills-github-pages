@@ -50,8 +50,9 @@ export function ProposalRow({ proposal: p, timeZone, objectives, onChange, onRem
         <View style={styles.chips}>
           <Chip
             label={workspaceLabels[p.workspace]}
-            accessibilityLabel={`Espace ${workspaceLabels[p.workspace]}, toucher pour changer`}
-            icon={<View style={[styles.dot, { backgroundColor: workspaceColor(colors, p.workspace) }]} />}
+            accessibilityLabel={`Rangée dans ${workspaceLabels[p.workspace]} par l’IA. Toucher pour passer en ${workspaceLabels[NEXT_WS[p.workspace]]}`}
+            tint={{ color: workspaceColor(colors, p.workspace), soft: colors[`${p.workspace}Soft`] }}
+            icon={<Ionicons name="swap-horizontal" size={12} color={workspaceColor(colors, p.workspace)} />}
             onPress={() => onChange({ ...p, workspace: NEXT_WS[p.workspace] })}
           />
           <Chip

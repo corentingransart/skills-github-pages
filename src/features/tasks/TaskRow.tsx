@@ -22,12 +22,16 @@ export type TaskRowProps = {
   showWorkspace?: boolean;
   /** Grand écran : une ligne, détails alignés à droite (façon Linear). */
   dense?: boolean;
+  /** Planning : l'heure est déjà affichée à gauche de la ligne. */
+  hideDue?: boolean;
+  /** Planning, bloc « sans date » : le bouton « Planifier » remplace le calendrier de la ligne. */
+  hideDateAction?: boolean;
 };
 
 const tap = tapFeedback;
 
 /** Ligne de tâche : cocher, ouvrir le détail, repousser en deux touches. */
-export function TaskRow({ task, focus = false, showWorkspace = true, dense = false }: TaskRowProps) {
+export function TaskRow({ task, focus = false, showWorkspace = true, dense = false, hideDue = false, hideDateAction = false }: TaskRowProps) {
   const { colors } = useTheme();
   const { timeZone, objectives, completeTask, updateTask, showToast } = useData();
   const [postponing, setPostponing] = useState(false);
@@ -58,7 +62,7 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
     }
   }
 
-  const hasMeta = showWorkspace || Boolean(task.due_date) || Boolean(objective) || task.priority === 'high' || task.postpone_count >= 2;
+  const hasMeta = showWorkspace || (Boolean(task.due_date) && !hideDue) || Boolean(objective) || task.priority === 'high' || task.postpone_count >= 2;
 
   return (
     <View>
@@ -104,7 +108,7 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
                   </Text>
                 </View>
               )}
-              {task.due_date && (
+              {task.due_date && !hideDue && (
                 <View style={[styles.ws, styles.noShrink]}>
                   {overdue && <Ionicons name="alert-circle" size={13} color={colors.danger} />}
                   <Text
@@ -137,6 +141,7 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
             </View>
           )}
         </Pressable>
+        {!hideDateAction && (
         <IconButton
           // Calendrier + flèche : « changer la date » se comprend mieux qu'une flèche seule.
           icon={postponing ? 'close' : 'calendar-outline'}
@@ -146,6 +151,7 @@ export function TaskRow({ task, focus = false, showWorkspace = true, dense = fal
           // Sur ordinateur, l'action n'apparaît qu'au survol de la ligne : la liste reste calme.
           hidden={dense && !hovered && !postponing}
         />
+        )}
       </Pressable>
       {postponing && (
         <View style={styles.postpone}>
