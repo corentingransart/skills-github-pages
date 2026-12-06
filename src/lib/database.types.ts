@@ -1,7 +1,6 @@
 /**
- * Types de la base, écrits à la main d'après supabase/migrations.
- * À remplacer dès que le projet Supabase existe par :
- *   npx supabase gen types typescript --project-id <id> > src/lib/database.types.ts
+ * Types de la base, écrits à la main d'après supabase/migrations (0001 à 0004).
+ * Peuvent être régénérés par : npx supabase gen types typescript --project-id mttlihuovqsubovlpibh
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -11,14 +10,14 @@ export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskEventType = 'created' | 'done' | 'reopened' | 'postponed' | 'archived';
 export type ProgressMode = 'tasks' | 'manual';
 
-type Profile = {
+export type Profile = {
   id: string;
   timezone: string;
   plan: 'free' | 'pro';
   created_at: string;
 };
 
-type Objective = {
+export type Objective = {
   id: string;
   user_id: string;
   title: string;
@@ -33,7 +32,7 @@ type Objective = {
   created_at: string;
 };
 
-type RawCapture = {
+export type RawCapture = {
   id: string;
   user_id: string;
   content_text: string;
@@ -41,7 +40,7 @@ type RawCapture = {
   created_at: string;
 };
 
-type Task = {
+export type Task = {
   id: string;
   user_id: string;
   objective_id: string | null;
@@ -108,7 +107,7 @@ export type Database = {
     };
     Functions: {
       get_summary: {
-        Args: { p_from: string; p_to: string };
+        Args: { p_from: string; p_to: string; p_workspace: Workspace | null };
         Returns: Json;
       };
     };

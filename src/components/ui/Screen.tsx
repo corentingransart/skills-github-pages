@@ -8,15 +8,19 @@ import { Text } from './Text';
 
 export type ScreenProps = {
   title?: string;
+  /** Petite ligne au-dessus du titre (ex. la date du jour). */
+  eyebrow?: string;
   subtitle?: string;
   headerRight?: ReactNode;
   scroll?: boolean;
   edges?: Edge[];
+  /** Élément posé par-dessus le contenu (bandeau d'annulation…). */
+  overlay?: ReactNode;
   children: ReactNode;
 };
 
 /** Conteneur d'écran : fond, zones sûres, largeur max centrée sur grand écran. */
-export function Screen({ title, subtitle, headerRight, scroll = true, edges = ['top'], children }: ScreenProps) {
+export function Screen({ title, eyebrow, subtitle, headerRight, scroll = true, edges = ['top'], overlay, children }: ScreenProps) {
   const { colors } = useTheme();
 
   const body = (
@@ -24,7 +28,14 @@ export function Screen({ title, subtitle, headerRight, scroll = true, edges = ['
       {title && (
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text variant="display">{title}</Text>
+            {eyebrow && (
+              <Text variant="calloutStrong" tone="subtle">
+                {eyebrow}
+              </Text>
+            )}
+            <Text variant="display" accessibilityRole="header">
+              {title}
+            </Text>
             {subtitle && <Text tone="muted">{subtitle}</Text>}
           </View>
           {headerRight}
@@ -43,6 +54,7 @@ export function Screen({ title, subtitle, headerRight, scroll = true, edges = ['
       ) : (
         <View style={[styles.scroll, styles.fill]}>{body}</View>
       )}
+      {overlay}
     </SafeAreaView>
   );
 }
@@ -50,8 +62,8 @@ export function Screen({ title, subtitle, headerRight, scroll = true, edges = ['
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1 },
-  scroll: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xxxl },
-  column: { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', gap: space.lg, flexGrow: 1 },
+  scroll: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 96 },
+  column: { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', gap: space.xl, flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
-  headerText: { flex: 1, gap: space.xs },
+  headerText: { flex: 1, gap: 2 },
 });

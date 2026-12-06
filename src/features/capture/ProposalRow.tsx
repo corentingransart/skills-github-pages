@@ -1,0 +1,102 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
+
+import { Checkbox, Chip, IconButton, Text } from '@/components/ui';
+import { formatDue, quickDateOptions } from '@/lib/dates';
+import { space, type, useTheme, workspaceColor, workspaceLabels, type Workspace } from '@/theme';
+
+import type { Objective, ProposedTask } from '../data/types';
+
+const NEXT_WS: Record<Workspace, Workspace> = { pro: 'perso', perso: 'partage', partage: 'pro' };
+
+export type Proposal = ProposedTask & { key: string; accepted: boolean };
+
+export type ProposalRowProps = {
+  proposal: Proposal;
+  timeZone: string;
+  objectives: Objective[];
+  onChange: (next: Proposal) => void;
+  onRemove: () => void;
+};
+
+/** Tâche proposée par l'IA : tout se corrige d'une touche avant l'ajout. */
+export function ProposalRow({ proposal: p, timeZone, objectives, onChange, onRemove }: ProposalRowProps) {
+  const { colors } = useTheme();
+  const [editingDate, setEditingDate] = useState(false);
+  const objective = p.objective_id ? objectives.find((o) => o.id === p.objective_id) : undefined;
+
+  return (
+    <View style={[styles.row, !p.accepted && { opacity: 0.45 }]}>
+      <Checkbox checked={p.accepted} label={`Garder : ${p.title}`} onPress={() => onChange({ ...p, accepted: !p.accepted })} />
+      <View style={styles.body}>
+        <TextInput
+          value={p.title}
+          onChangeText={(title) => onChange({ ...p, title })}
+          accessibilityLabel="Titre de la tâche"
+          multiline
+          style={[type.body, styles.title, { color: colors.text }]}
+          selectionColor={colors.accent}
+        />
+        <View style={styles.chips}>
+          <Chip
+            label={workspaceLabels[p.workspace]}
+            accessibilityLabel={`Espace ${workspaceLabels[p.workspace]}, toucher pour changer`}
+            icon={<View style={[styles.dot, { backgroundColor: workspaceColor(colors, p.workspace) }]} />}
+            onPress={() => onChange({ ...p, workspace: NEXT_WS[p.workspace] })}
+          />
+          <Chip
+            label={p.due_date ? formatDue(p.due_date, timeZone) : 'Sans date'}
+            icon={<Ionicons name="calendar-outline" size={12} color={colors.textMuted} />}
+            selected={editingDate}
+            onPress={() => setEditingDate((v) => !v)}
+          />
+          {p.priority === 'high' && <Chip label="Prioritaire" onPress={() => onChange({ ...p, priority: 'medium' })} />}
+          {objective && (
+            <Chip
+              label={objective.title}
+              accessibilityLabel={`Rattachée à ${objective.title}, toucher pour détacher`}
+              icon={<Ionicons name="flag-outline" size={12} color={colors.textMuted} />}
+              onPress={() => onChange({ ...p, objective_id: null })}
+            />
+          )}
+        </View>
+        {editingDate && (
+          <View style={styles.chips}>
+            {quickDateOptions(timeZone, null).map((o) => (
+              <Chip
+                key={o.key}
+                label={o.label}
+                onPress={() => {
+                  onChange({ ...p, due_date: o.date.toISOString() });
+                  setEditingDate(false);
+                }}
+              />
+            ))}
+            {p.due_date && (
+              <Chip
+                label="Retirer la date"
+                onPress={() => {
+                  onChange({ ...p, due_date: null });
+                  setEditingDate(false);
+                }}
+              />
+            )}
+            <Text variant="caption" tone="subtle">
+              L’heure exacte se règle après l’ajout.
+            </Text>
+          </View>
+        )}
+      </View>
+      <IconButton icon="close" size={18} label={`Retirer : ${p.title}`} onPress={onRemove} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.md },
+  body: { flex: 1, gap: space.sm, paddingTop: 0 },
+  title: { padding: 0, marginTop: -1 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs + 2 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+});
