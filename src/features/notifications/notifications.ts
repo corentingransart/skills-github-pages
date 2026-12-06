@@ -105,8 +105,12 @@ export function useNotificationsRuntime(ctx: MorningContext, enabled: boolean) {
       const url = n.request.content.data?.url;
       if (typeof url === 'string') router.push(url as never);
     };
+    // Ouverture à froid depuis une notification : on la traite une seule fois (Expo la garde sinon).
     const last = Notifications.getLastNotificationResponse();
-    if (last) open(last.notification);
+    if (last) {
+      open(last.notification);
+      Notifications.clearLastNotificationResponse();
+    }
     const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification));
     return () => sub.remove();
   }, []);

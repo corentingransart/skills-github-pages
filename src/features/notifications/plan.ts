@@ -1,7 +1,7 @@
 /**
  * Contenu des notifications locales (module pur, testé par `npm test`).
  * - Récap du dimanche 18:00 (revue hebdo, CLAUDE.md section 10).
- * - Rappel du matin 8:30 : le premier jour cite la tâche focus, les suivants restent génériques
+ * - Rappel du matin 8:30 : s'il tombe aujourd'hui, il cite la tâche focus ; sinon il reste générique
  *   (on reprogramme à chaque ouverture de l'app, avec les données du moment).
  */
 import { zonedParts, zonedTime } from '../../lib/dates.ts';
@@ -24,7 +24,8 @@ export function morningPlan(now: Date, timeZone: string, focusTitle: string | nu
   const out: PlannedNotification[] = [];
   for (let i = 0; i < MORNING_DAYS; i++) {
     const date = zonedTime(timeZone, p.year, p.month, p.day + startOffset + i, MORNING.hour, MORNING.minute);
-    const precise = i === 0 && focusTitle;
+    // La tâche focus n'est citée que si le rappel tombe aujourd'hui : demain, elle peut ne plus être d'actualité.
+    const precise = i === 0 && startOffset === 0 && focusTitle;
     out.push({
       date,
       title: precise ? `À faire en premier : ${focusTitle}` : 'Ta journée t’attend',
