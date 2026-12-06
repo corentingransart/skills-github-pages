@@ -76,7 +76,7 @@ export default function TaskScreen() {
       <Field label="Échéance">
         <Text variant="body">{task.due_date ? formatDue(task.due_date, timeZone) : 'Sans date'}</Text>
         <View style={styles.chips}>
-          {quickDateOptions(timeZone, null).map((o) => (
+          {quickDateOptions(timeZone, task.due_date, undefined, { onlyAfterCurrent: false }).map((o) => (
             <Chip key={o.key} label={o.label} onPress={() => void save({ due_date: o.date.toISOString() })} />
           ))}
           {task.due_date && <Chip label="Retirer" onPress={() => void save({ due_date: null })} />}

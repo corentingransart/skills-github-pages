@@ -167,8 +167,14 @@ export type DateOption = { key: string; label: string; date: Date };
 /**
  * Choix rapides pour dater ou repousser une tâche. Garde l'heure de l'échéance actuelle (09:00 sinon).
  * « Repousser » ne propose que des dates après l'échéance actuelle : sinon le report ne serait pas compté.
+ * `onlyAfterCurrent: false` (modifier une date) garde l'heure mais autorise une date plus proche.
  */
-export function quickDateOptions(timeZone: string, current: string | null, now: Date = new Date()): DateOption[] {
+export function quickDateOptions(
+  timeZone: string,
+  current: string | null,
+  now: Date = new Date(),
+  { onlyAfterCurrent = true }: { onlyAfterCurrent?: boolean } = {},
+): DateOption[] {
   const base = current ? new Date(current) : null;
   const hm = base ? zonedParts(base, timeZone) : { hour: 9, minute: 0 };
   const today = zonedParts(now, timeZone);
@@ -183,7 +189,7 @@ export function quickDateOptions(timeZone: string, current: string | null, now: 
   const seen = new Set<number>();
   return candidates.filter((c) => {
     if (c.date.getTime() <= now.getTime()) return false;
-    if (base && c.date.getTime() <= base.getTime()) return false;
+    if (onlyAfterCurrent && base && c.date.getTime() <= base.getTime()) return false;
     const day = startOfDay(c.date, timeZone).getTime();
     if (seen.has(day)) return false;
     seen.add(day);

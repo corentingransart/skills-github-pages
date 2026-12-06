@@ -57,6 +57,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [filter, setFilterState] = useState<WorkspaceFilter>('all');
   const [toast, setToast] = useState<Toast | null>(null);
   const pending = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const pendingTasks = useRef(new Map<string, Task>());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -134,6 +135,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
       const timer = setTimeout(() => {
         pending.current.delete(taskId);
+        pendingTasks.current.delete(taskId);
         repo
           .updateTask(taskId, { status: 'done' })
           .then(() => {
@@ -146,10 +148,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
           });
       }, UNDO_MS);
       pending.current.set(taskId, timer);
-      showToast('Tâche terminée', () => {
-        clearTimeout(timer);
-        pending.current.delete(taskId);
-        setTasks((prev) => (prev.some((t) => t.id === taskId) ? prev : [...prev, task]));
+      pendingTasks.current.set(taskId, task);
+      // Un seul toast : « Annuler » rend toutes les tâches cochées encore en attente,
+      // sinon une tâche cochée juste avant une autre ne pourrait plus être annulée.
+      const count = pending.current.size;
+      showToast(count > 1 ? `${count} tâches terminées` : 'Tâche terminée', () => {
+        const restored: Task[] = [];
+        for (const [id, t] of pendingTasks.current) {
+          const pendingTimer = pending.current.get(id);
+          if (pendingTimer) clearTimeout(pendingTimer);
+          restored.push(t);
+        }
+        pending.current.clear();
+        pendingTasks.current.clear();
+        setTasks((prev) => [...prev, ...restored.filter((t) => !prev.some((x) => x.id === t.id))]);
         dismissToast();
       });
     },
@@ -194,12 +206,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Les tâches cochées juste avant de quitter l'app sont validées tout de suite.
   useEffect(() => {
     const map = pending.current;
+    const tasksMap = pendingTasks.current;
     return () => {
       for (const [taskId, timer] of map) {
         clearTimeout(timer);
         void repo.updateTask(taskId, { status: 'done' }).catch(() => undefined);
       }
       map.clear();
+      tasksMap.clear();
     };
   }, [repo]);
 

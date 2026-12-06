@@ -64,7 +64,7 @@ export function ProposalRow({ proposal: p, timeZone, objectives, onChange, onRem
         </View>
         {editingDate && (
           <View style={styles.chips}>
-            {quickDateOptions(timeZone, null).map((o) => (
+            {quickDateOptions(timeZone, p.due_date, undefined, { onlyAfterCurrent: false }).map((o) => (
               <Chip
                 key={o.key}
                 label={o.label}

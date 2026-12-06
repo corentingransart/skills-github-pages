@@ -55,6 +55,13 @@ test('quickDateOptions : garde l’heure, saute les dates passées', () => {
   assert.equal(opts[1]!.date.toISOString(), '2026-12-07T08:00:00.000Z');
 });
 
+test('quickDateOptions : modifier une date garde l’heure et autorise une date plus proche', () => {
+  // Échéance jeudi 18:00 (Paris) ; « Demain » doit rester à 18:00 et ne pas être écarté.
+  const opts = quickDateOptions(TZ, '2026-12-10T17:00:00Z', NOW, { onlyAfterCurrent: false });
+  const tomorrow = opts.find((o) => o.key === 'tomorrow');
+  assert.equal(tomorrow?.date.toISOString(), '2026-12-06T17:00:00.000Z');
+});
+
 test('lastWeeks : 8 lundis, le dernier dans la période', () => {
   const weeks = lastWeeks(new Date('2026-12-06T23:00:00Z'), TZ);
   assert.equal(weeks.length, 8);
