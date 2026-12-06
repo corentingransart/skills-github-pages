@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
-import { Fragment, useCallback, useRef, useState, type ComponentRef } from 'react';
+import { router } from 'expo-router';
+import { Fragment, useRef, useState, type ComponentRef } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, PressableScale, Screen, Section, Separator, Text } from '@/components/ui';
@@ -28,14 +28,8 @@ export default function CaptureScreen() {
     setMicHint(true);
   }
 
-  // Champ prêt à écrire dès l'ouverture de l'onglet (CLAUDE.md, section 10).
-  useFocusEffect(
-    useCallback(() => {
-      if (mode.kind !== 'edit') return;
-      const t = setTimeout(() => input.current?.focus(), 250);
-      return () => clearTimeout(t);
-    }, [mode.kind]),
-  );
+  // Pas de clavier à l'ouverture (retour iPhone du 2026-12-06) : il cachait le micro et le bouton.
+  // Il s'ouvre quand on touche la zone de texte.
 
   if (mode.kind === 'review') {
     const { proposals } = mode;
