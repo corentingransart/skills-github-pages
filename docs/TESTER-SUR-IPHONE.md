@@ -86,6 +86,8 @@ Tape ton email (ou nom d'utilisateur) Expo, Entrée, puis ton mot de passe (il n
 
 ## Étape 5 — Relier Fokaly à ton compte Expo (une seule fois)
 
+✅ **Déjà fait le 6 décembre** (projet `@corentin.gransart/fokaly`, enregistré dans le code) : passe à l'étape 6. Sur un autre compte Expo seulement :
+
 ⚠️ Lance-la **dans le dossier de Fokaly** (`C:\Users\TonNom\fokaly`), jamais dans un projet créé depuis le site expo.dev.
 
 ```
